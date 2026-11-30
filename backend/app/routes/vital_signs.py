@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from supabase import Client
 
 from app.services.vital_signs import (
@@ -7,13 +7,12 @@ from app.services.vital_signs import (
     get_latest_patient_vital_signs,
     update_vital_signs,
     delete_vital_signs,
+    get_vital_signs_by_id,
 )
 from app.database.database_client import get_supabase_for_user
-from app.repositories.vital_signs_repository import VitalSignsRepository
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.vital_signs import CreateVitalSignsRequest, UpdateVitalSignsRequest
-from app.services.access import get_patient_scope, enforce_patient_scope
-from app.services.vital_signs import get_vital_signs_by_id
+from app.services.access import get_patient_scope
 
 vital_signs_router = APIRouter(prefix="/vital-signs", tags=["Vital Signs"])
 
@@ -62,18 +61,7 @@ def get_vital_signs_by_id_route(
     scope: str | None = Depends(get_patient_scope),
     supabase: Client = Depends(get_supabase_for_user),
 ):
-    repository = VitalSignsRepository(supabase)
-    record = repository.get_by_id(vital_signs_id)
-
-    if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vital signs record not found",
-        )
-
-    enforce_patient_scope(scope, record["patient_id"])
-
-    return get_vital_signs_by_id(vital_signs_id, supabase)
+    return get_vital_signs_by_id(vital_signs_id, supabase, scope=scope)
 
 
 @vital_signs_router.patch("/{vital_signs_id}", response_model=DataResponse)
@@ -83,17 +71,6 @@ def update_vital_signs_route(
     scope: str | None = Depends(get_patient_scope),
     supabase: Client = Depends(get_supabase_for_user),
 ):
-    repository = VitalSignsRepository(supabase)
-    existing = repository.get_by_id(vital_signs_id)
-
-    if existing is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vital signs record not found",
-        )
-
-    enforce_patient_scope(scope, existing["patient_id"])
-
     return update_vital_signs(
         vital_signs_id=vital_signs_id,
         vital_signs_data=request.model_dump(
@@ -101,6 +78,7 @@ def update_vital_signs_route(
             exclude_unset=True,
         ),
         supabase=supabase,
+        scope=scope,
     )
 
 
@@ -110,15 +88,4 @@ def delete_vital_signs_route(
     scope: str | None = Depends(get_patient_scope),
     supabase: Client = Depends(get_supabase_for_user),
 ):
-    repository = VitalSignsRepository(supabase)
-    existing = repository.get_by_id(vital_signs_id)
-
-    if existing is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vital signs record not found",
-        )
-
-    enforce_patient_scope(scope, existing["patient_id"])
-
-    return delete_vital_signs(vital_signs_id, supabase)
+    return delete_vital_signs(vital_signs_id, supabase, scope=scope)
