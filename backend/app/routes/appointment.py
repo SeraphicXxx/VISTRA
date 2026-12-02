@@ -8,7 +8,7 @@ from app.schemas.query import FilterAppointment
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.services.access import enforce_patient_scope, get_patient_scope, require_module
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.services.appointment import (
     get_all_appointments,
     get_appointment_by_id)
@@ -33,6 +33,7 @@ def create_appointment(
 ):
     enforce_patient_scope(scope, request.patient_id)
     result = create_appointment_service(request, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="APPOINTMENT",
@@ -40,7 +41,7 @@ def create_appointment(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -87,6 +88,7 @@ def update_appointment(
 ):
     old = supabase.table("APPOINTMENT").select("*").eq("id", appointment_id).single().execute()
     result = update_appointment_service(patient_id, appointment_id, request, supabase, current_user)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="APPOINTMENT",
@@ -94,7 +96,7 @@ def update_appointment(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -108,6 +110,7 @@ def delete_appointment(
 ):
     old = supabase.table("APPOINTMENT").select("*").eq("id", appointment_id).single().execute()
     result = delete_appointment_service(appointment_id, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="APPOINTMENT",
@@ -115,7 +118,7 @@ def delete_appointment(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result

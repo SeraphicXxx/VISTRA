@@ -4,7 +4,48 @@ from typing import Any, Dict, List, Optional
 
 from supabase import Client
 
+from app.schemas.user import CurrentUser
 from app.utils.service_helpers import ok
+
+
+def resolve_actor_id(
+    supabase: Client,
+    current_user: CurrentUser,
+) -> str:
+    """Resolve the current user to a human-readable business identifier.
+
+    Staff  -> STAFF.staff_id  (e.g. "STF-001")
+    Patient -> PATIENT.patient_id (e.g. "19630555-F")
+    Falls back to current_user.id (auth UUID) if lookup fails.
+    """
+    role = (current_user.role or "").lower()
+    user_id = str(current_user.id)
+
+    try:
+        if role == "staff":
+            res = (
+                supabase.table("STAFF")
+                .select("staff_id")
+                .eq("id", user_id)
+                .single()
+                .execute()
+            )
+            if res.data and res.data.get("staff_id"):
+                return str(res.data["staff_id"])
+        elif role in ("student", "professor", "faculty"):
+            res = (
+                supabase.table("PATIENT")
+                .select("patient_id")
+                .eq("id", user_id)
+                .single()
+                .execute()
+            )
+            if res.data and res.data.get("patient_id"):
+                return str(res.data["patient_id"])
+    except Exception:
+        pass
+
+    return user_id
 
 
 def _extract_record_id(data: Any, fallback: Optional[str] = None) -> Optional[str]:

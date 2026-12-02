@@ -6,7 +6,7 @@ from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.staff import CreateStaffRequest, UpdateStaffAccessRequest
 from app.schemas.user import CurrentUser
 from app.services.access import require_module
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.services.staff import get_all_staff
 from app.services.staff import get_staff_by_id
 from app.services.staff import create_staff as create_staff_service

@@ -13,7 +13,7 @@ from app.services.email import send_email as send_email_service
 from app.schemas.query import FilterPatient, FilterMedical, FilterDental
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.services.access import enforce_patient_scope, get_patient_scope, require_module
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.services.patient import get_all_patients, get_patient_by_id, get_all_patient_profiles, \
     get_patient_summary_record, get_patient_medical_dental_summary, \
     get_patient_medical_history, get_patient_family_history
@@ -50,6 +50,7 @@ def create_patient(
     batch_id: str = Depends(get_audit_batch_id),
 ):
     result = create_patient_service(request, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="PATIENT",
@@ -57,7 +58,7 @@ def create_patient(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -221,6 +222,7 @@ def delete_patient(
 ):
     old = supabase.table("PATIENT").select("*").eq("patient_id", patient_id).single().execute()
     result = delete_patient_service(patient_id, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="PATIENT",
@@ -228,7 +230,7 @@ def delete_patient(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -244,6 +246,7 @@ def update_patient_profile(
 ):
     old = supabase.table("PATIENT").select("*").eq("patient_id", patient_id).single().execute()
     result = update_patient_profile_service(patient_id, request, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="PATIENT",
@@ -251,7 +254,7 @@ def update_patient_profile(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -397,7 +400,7 @@ def review_registration(
         action_type="UPDATE",
         old_data=old.data,
         new_data=update_data,
-        changed_by=str(current_user.id),
+        changed_by=resolve_actor_id(supabase, current_user),
         batch_id=batch_id,
     )
 

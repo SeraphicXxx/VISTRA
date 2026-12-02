@@ -6,7 +6,7 @@ from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.services.access import require_module
 from app.database.database_client import get_supabase_for_user
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.schemas.medical import MedicalVisitCreateRequest, MedicalVisitUpdateRequest
 from app.schemas.query import FilterMedical
 from app.services.medical import (
@@ -33,6 +33,7 @@ def create_medical_record(
         batch_id: str = Depends(get_audit_batch_id),
 ):
     result = create_medical_record_service(request, supabase, current_user)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="MEDICAL_VISIT",
@@ -40,7 +41,7 @@ def create_medical_record(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -72,6 +73,7 @@ def delete_medical_visit(
 ):
     old = supabase.table("MEDICAL_VISIT").select("*").eq("id", medical_visit_id).single().execute()
     result = delete_medical_visit_service(medical_visit_id, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="MEDICAL_VISIT",
@@ -79,7 +81,7 @@ def delete_medical_visit(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -98,6 +100,7 @@ def update_medical_visit(
     result = update_medical_visit_service(
         patient_id, medical_visit_id, request, supabase,
     )
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="MEDICAL_VISIT",
@@ -105,7 +108,7 @@ def update_medical_visit(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result

@@ -6,7 +6,7 @@ from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.services.access import require_module
 from app.database.database_client import get_supabase_for_user
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.services.dental import (
     get_all_dental_visits,
     get_dental_record_by_id,
@@ -33,6 +33,7 @@ def create_dental_record(
         batch_id: str = Depends(get_audit_batch_id),
 ):
     result = create_dental_record_service(request, supabase, current_user)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="DENTAL_VISIT",
@@ -40,7 +41,7 @@ def create_dental_record(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -72,6 +73,7 @@ def delete_dental_visit(
 ):
     old = supabase.table("DENTAL_VISIT").select("*").eq("id", dental_visit_id).single().execute()
     result = delete_dental_visit_service(dental_visit_id, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="DENTAL_VISIT",
@@ -79,7 +81,7 @@ def delete_dental_visit(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -98,6 +100,7 @@ def update_dental_visit(
     result = update_dental_visit_service(
         patient_id, dental_visit_id, request, supabase,
     )
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="DENTAL_VISIT",
@@ -105,7 +108,7 @@ def update_dental_visit(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
