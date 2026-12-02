@@ -1,7 +1,11 @@
 
-from pathlib import Path
-from uuid import UUID
-
+from app.config.security import get_current_user, require_staff
+from app.database.database_client import get_supabase_for_user
+from app.enums.attachments import AttachmentCategory
+from app.schemas.response_dto.responses import DataResponse, SuccessResponse
+from app.schemas.user import CurrentUser
+from app.services.access import get_patient_scope, enforce_patient_scope, require_module
+from app.services.audit import log_audit
 from app.repositories.attachments_repositories import AttachmentRepository
 from app.services.attachments import (
     upload_medical_attachment as upload_medical_attachment_service,
@@ -12,14 +16,10 @@ from app.services.attachments import (
 )
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
+from pathlib import Path
+from uuid import UUID
 from supabase import Client
-
-from app.config.security import get_current_user, require_staff
-from app.database.database_client import get_supabase_for_user
-from app.enums.attachments import AttachmentCategory
-from app.schemas.response_dto.responses import DataResponse, SuccessResponse
-from app.schemas.user import CurrentUser
-from app.services.access import get_patient_scope, enforce_patient_scope, require_module
+from app.dependencies.audit import get_audit_batch_id, get_audit_batch_id_public
 
 protected_attachment_router = APIRouter(
     prefix="/attachments",
@@ -99,6 +99,7 @@ async def upload_patient_attachment(
     appointment_id: int | None = Form(default=None),
     scope: str | None = Depends(get_patient_scope),
     supabase: Client = Depends(get_supabase_for_user),
+    batch_id: str = Depends(get_audit_batch_id_public),
 ):
     if scope is None:
         raise HTTPException(
@@ -109,7 +110,7 @@ async def upload_patient_attachment(
     content = await file.read(10 * 1024 * 1024 + 1)
     await file.close()
 
-    return upload_appointment_attachment_service(
+    result = upload_appointment_attachment_service(
         patient_id=scope,
         category=category,
         file_name=file.filename or "attachment",
@@ -117,6 +118,18 @@ async def upload_patient_attachment(
         appointment_id=appointment_id,
         supabase=supabase,
     )
+    record_id = str((result.get("data") or {}).get("id"))
+    log_audit(
+        supabase=supabase,
+        table_name="PATIENT_ATTACHMENTS",
+        record_id=record_id,
+        action_type="INSERT",
+        old_data=None,
+        new_data=result.get("data"),
+        changed_by=None,
+        batch_id=batch_id,
+    )
+    return result
 
 
 @protected_attachment_router.post("/upload", status_code=201, response_model=DataResponse)
@@ -127,11 +140,12 @@ async def upload_attachment(
     file: UploadFile = File(...),
     supabase: Client = Depends(get_supabase_for_user),
     current_user: CurrentUser = Depends(get_current_user),
+    batch_id: str = Depends(get_audit_batch_id),
 ):
     try:
         content = await file.read(10 * 1024 * 1024 + 1)
 
-        return upload_medical_attachment_service(
+        result = upload_medical_attachment_service(
             patient_id=patient_id,
             category=category,
             file_name=file.filename or "attachment",
@@ -140,6 +154,18 @@ async def upload_attachment(
             current_user=current_user,
             medical_visit_id=medical_visit_id,
         )
+        record_id = str((result.get("data") or {}).get("id"))
+        log_audit(
+            supabase=supabase,
+            table_name="PATIENT_ATTACHMENTS",
+            record_id=record_id,
+            action_type="INSERT",
+            old_data=None,
+            new_data=result.get("data"),
+            changed_by=str(current_user.id),
+            batch_id=batch_id,
+        )
+        return result
     finally:
         await file.close()
 
@@ -186,8 +212,22 @@ def download_attachment(
 def delete_attachment(
     attachment_id: UUID,
     supabase: Client = Depends(get_supabase_for_user),
+    current_user: CurrentUser = Depends(get_current_user),
+    batch_id: str = Depends(get_audit_batch_id),
 ):
-    return delete_attachment_service(
+    old = supabase.table("PATIENT_ATTACHMENTS").select("*").eq("id", str(attachment_id)).single().execute()
+    result = delete_attachment_service(
         attachment_id=attachment_id,
         supabase=supabase,
     )
+    log_audit(
+        supabase=supabase,
+        table_name="PATIENT_ATTACHMENTS",
+        record_id=str(attachment_id),
+        action_type="DELETE",
+        old_data=old.data,
+        new_data=None,
+        changed_by=str(current_user.id),
+        batch_id=batch_id,
+    )
+    return result

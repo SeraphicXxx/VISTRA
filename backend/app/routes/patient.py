@@ -4,14 +4,16 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, Form, File, UploadFile
 from supabase import Client
 
-from app.config.security import require_staff
+from app.config.security import get_current_user, require_staff
 from app.database.database_client import get_supabase_for_user
 from app.services.auth.user import get_supabase_admin
 from app.schemas.patient import CreatePatientRequest, UpdatePatientProfileRequest, RegistrationReviewRequest
+from app.schemas.user import CurrentUser
 from app.services.email import send_email as send_email_service
 from app.schemas.query import FilterPatient, FilterMedical, FilterDental
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.services.access import enforce_patient_scope, get_patient_scope, require_module
+from app.services.audit import log_audit
 from app.services.patient import get_all_patients, get_patient_by_id, get_all_patient_profiles, \
     get_patient_summary_record, get_patient_medical_dental_summary, \
     get_patient_medical_history, get_patient_family_history
@@ -22,6 +24,7 @@ from app.services.dental import get_dental_record_by_id as get_dental_record_by_
 from app.services.patient import create_patient as create_patient_service
 from app.services.patient import delete_patient as delete_patient_service
 from app.services.patient import update_patient_profile as update_patient_profile_service
+from app.dependencies.audit import get_audit_batch_id, get_audit_batch_id_public
 
 protected_patient_router = APIRouter(
     prefix="/patients",
@@ -40,8 +43,24 @@ def get_patients(
 
 
 @protected_patient_router.post("/", dependencies=[Depends(require_staff)], response_model=SuccessResponse)
-def create_patient(request: CreatePatientRequest, supabase: Client = Depends(get_supabase_for_user)):
-    return create_patient_service(request, supabase)
+def create_patient(
+    request: CreatePatientRequest,
+    supabase: Client = Depends(get_supabase_for_user),
+    current_user: CurrentUser = Depends(get_current_user),
+    batch_id: str = Depends(get_audit_batch_id),
+):
+    result = create_patient_service(request, supabase)
+    log_audit(
+        supabase=supabase,
+        table_name="PATIENT",
+        record_id=request.patient_id,
+        action_type="INSERT",
+        old_data=None,
+        new_data=result.get("data"),
+        changed_by=str(current_user.id),
+        batch_id=batch_id,
+    )
+    return result
 
 
 @protected_patient_router.get("/registration-status", response_model=DataResponse)
@@ -194,8 +213,25 @@ def profile_summary(patient_id: str, scope: str | None = Depends(get_patient_sco
 
 @protected_patient_router.delete("/{patient_id}/", dependencies=[Depends(require_staff)],
                                  response_model=SuccessResponse)
-def delete_patient(patient_id: str, supabase: Client = Depends(get_supabase_for_user)):
-    return delete_patient_service(patient_id, supabase)
+def delete_patient(
+    patient_id: str,
+    supabase: Client = Depends(get_supabase_for_user),
+    current_user: CurrentUser = Depends(get_current_user),
+    batch_id: str = Depends(get_audit_batch_id),
+):
+    old = supabase.table("PATIENT").select("*").eq("patient_id", patient_id).single().execute()
+    result = delete_patient_service(patient_id, supabase)
+    log_audit(
+        supabase=supabase,
+        table_name="PATIENT",
+        record_id=patient_id,
+        action_type="DELETE",
+        old_data=old.data,
+        new_data=None,
+        changed_by=str(current_user.id),
+        batch_id=batch_id,
+    )
+    return result
 
 
 @protected_patient_router.patch("/{patient_id}/", dependencies=[Depends(require_staff)], response_model=DataResponse)
@@ -203,8 +239,22 @@ def update_patient_profile(
         patient_id: str,
         request: UpdatePatientProfileRequest,
         supabase: Client = Depends(get_supabase_for_user),
+        current_user: CurrentUser = Depends(get_current_user),
+        batch_id: str = Depends(get_audit_batch_id),
 ):
-    return update_patient_profile_service(patient_id, request, supabase)
+    old = supabase.table("PATIENT").select("*").eq("patient_id", patient_id).single().execute()
+    result = update_patient_profile_service(patient_id, request, supabase)
+    log_audit(
+        supabase=supabase,
+        table_name="PATIENT",
+        record_id=patient_id,
+        action_type="UPDATE",
+        old_data=old.data,
+        new_data=result.get("data"),
+        changed_by=str(current_user.id),
+        batch_id=batch_id,
+    )
+    return result
 # Public self-registration router (no auth required)
 public_patient_router = APIRouter(
     prefix="/patients",
@@ -217,6 +267,7 @@ async def register_patient(
     data: str = Form(...),
     application_form: UploadFile | None = File(None),
     result_attachments: List[UploadFile] | None = File(None),
+    batch_id: str = Depends(get_audit_batch_id_public),
 ):
     from app.services.auth.user import get_supabase_admin
     from app.services.patient import create_patient as create_patient_service
@@ -280,6 +331,16 @@ async def register_patient(
         application_form_filename=app_form_filename,
         result_attachments=result_attachment_payloads,
     )
+    log_audit(
+        supabase=admin,
+        table_name="PATIENT",
+        record_id=request.patient_id,
+        action_type="INSERT",
+        old_data=None,
+        new_data=result.get("data"),
+        changed_by=None,
+        batch_id=batch_id,
+    )
     return result
 
 
@@ -306,6 +367,8 @@ def review_registration(
     patient_id: str,
     body: RegistrationReviewRequest,
     supabase: Client = Depends(get_supabase_for_user),
+    current_user: CurrentUser = Depends(get_current_user),
+    batch_id: str = Depends(get_audit_batch_id),
 ):
     from datetime import datetime, timezone
 
@@ -321,10 +384,22 @@ def review_registration(
     else:
         update_data["rejection_reason"] = body.rejection_reason
 
+    old = supabase.table("PATIENT").select("*").eq("patient_id", patient_id).single().execute()
     try:
         admin.table("PATIENT").update(update_data).eq("patient_id", patient_id).execute()
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+    log_audit(
+        supabase=admin,
+        table_name="PATIENT",
+        record_id=patient_id,
+        action_type="UPDATE",
+        old_data=old.data,
+        new_data=update_data,
+        changed_by=str(current_user.id),
+        batch_id=batch_id,
+    )
 
     return SuccessResponse(success=True, message=f"Registration {body.status}")
 

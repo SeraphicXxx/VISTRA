@@ -87,5 +87,8 @@ export const API_ENDPOINTS = {
     },
     email: {
         send: `${API_V1}/email/send/`,
+    },
+    audit: {
+        get_logs: `${API_V1}/audit/logs`,
     }
 };
