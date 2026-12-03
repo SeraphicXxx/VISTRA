@@ -14,7 +14,7 @@ from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.schemas.vital_signs import CreateVitalSignsRequest, UpdateVitalSignsRequest
 from app.services.access import get_patient_scope
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.dependencies.audit import get_audit_batch_id
 from app.config.security import get_current_user
 
@@ -37,6 +37,7 @@ def create_vital_signs_route(
         request,
         supabase=supabase,
     )
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="VITAL_SIGNS",
@@ -44,7 +45,7 @@ def create_vital_signs_route(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -100,6 +101,7 @@ def update_vital_signs_route(
         supabase=supabase,
         scope=scope,
     )
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="VITAL_SIGNS",
@@ -107,7 +109,7 @@ def update_vital_signs_route(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -123,6 +125,7 @@ def delete_vital_signs_route(
 ):
     old = supabase.table("VITAL_SIGNS").select("*").eq("id", vital_signs_id).single().execute()
     result = delete_vital_signs(vital_signs_id, supabase, scope=scope)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="VITAL_SIGNS",
@@ -130,7 +133,7 @@ def delete_vital_signs_route(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result

@@ -5,7 +5,7 @@ from app.enums.attachments import AttachmentCategory
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.services.access import get_patient_scope, enforce_patient_scope, require_module
-from app.services.audit import log_audit
+from app.services.audit import log_audit, resolve_actor_id
 from app.repositories.attachments_repositories import AttachmentRepository
 from app.services.attachments import (
     upload_medical_attachment as upload_medical_attachment_service,
@@ -155,6 +155,7 @@ async def upload_attachment(
             medical_visit_id=medical_visit_id,
         )
         record_id = str((result.get("data") or {}).get("id"))
+        actor_id = resolve_actor_id(supabase, current_user)
         log_audit(
             supabase=supabase,
             table_name="PATIENT_ATTACHMENTS",
@@ -162,7 +163,7 @@ async def upload_attachment(
             action_type="INSERT",
             old_data=None,
             new_data=result.get("data"),
-            changed_by=str(current_user.id),
+            changed_by=actor_id,
             batch_id=batch_id,
         )
         return result
@@ -220,6 +221,7 @@ def delete_attachment(
         attachment_id=attachment_id,
         supabase=supabase,
     )
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="PATIENT_ATTACHMENTS",
@@ -227,7 +229,7 @@ def delete_attachment(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result

@@ -33,6 +33,7 @@ def create_staff(
     batch_id: str = Depends(get_audit_batch_id),
 ):
     result = create_staff_service(request, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="STAFF",
@@ -40,7 +41,7 @@ def create_staff(
         action_type="INSERT",
         old_data=None,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -58,6 +59,7 @@ def delete_staff(
 ):
     old = supabase.table("STAFF").select("*").eq("staff_id", staff_id).single().execute()
     result = delete_staff_service(staff_id, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="STAFF",
@@ -65,7 +67,7 @@ def delete_staff(
         action_type="DELETE",
         old_data=old.data,
         new_data=None,
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result
@@ -80,6 +82,7 @@ def update_staff_access(
 ):
     old = supabase.table("STAFF_PERMISSIONS").select("*").eq("staff_id", staff_id).single().execute()
     result = update_staff_access_service(staff_id, request, supabase)
+    actor_id = resolve_actor_id(supabase, current_user)
     log_audit(
         supabase=supabase,
         table_name="STAFF_PERMISSIONS",
@@ -87,7 +90,7 @@ def update_staff_access(
         action_type="UPDATE",
         old_data=old.data,
         new_data=result.get("data"),
-        changed_by=str(current_user.id),
+        changed_by=actor_id,
         batch_id=batch_id,
     )
     return result

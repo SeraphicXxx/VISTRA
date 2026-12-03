@@ -5,7 +5,11 @@
 -- This makes the audit trail directly usable by the frontend without
 -- needing to join back to STAFF/PATIENT for display names.
 
--- 1. Alter column type ----------------------------------------------------
+-- 1. Drop dependent policy first ------------------------------------------
+
+DROP POLICY IF EXISTS audit_logs_own_read ON audit_logs;
+
+-- 2. Alter column type ----------------------------------------------------
 
 ALTER TABLE audit_logs
     ALTER COLUMN changed_by TYPE TEXT
@@ -13,12 +17,10 @@ ALTER TABLE audit_logs
 
 COMMENT ON COLUMN audit_logs.changed_by IS 'Business identifier of the actor (patient_id or staff_id). NULL for system/background jobs.';
 
--- 2. Update RLS policy ----------------------------------------------------
+-- 3. Recreate RLS policy --------------------------------------------------
 -- changed_by is now a business ID (e.g. "19630555-F", "STF-001"), not an
--- auth.users UUID. Staff can read all audit logs; patients see only their
--- own rows via changed_by matching their patient_id.
-
-DROP POLICY IF EXISTS audit_logs_own_read ON audit_logs;
+-- auth.users UUID. Staff members see all audit logs; patients see only
+-- their own rows via changed_by matching their patient_id.
 
 CREATE POLICY audit_logs_own_read ON audit_logs
     FOR SELECT
