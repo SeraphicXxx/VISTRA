@@ -42,11 +42,7 @@ export function VitalsQrScanner({ visible, onClose, onScanned }: VitalsQrScanner
       setQrType(result.type);
       setScanning(false);
 
-      console.log("=== QR CODE SCANNED ===");
-      console.log("Type:", result.type);
-      console.log("Decoded data:", result.data);
-      console.log("=======================");
-
+      // QR scanned successfully — payload passed to caller for validation
       onScanned?.(result.data);
       onClose();
     },

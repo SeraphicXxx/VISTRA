@@ -7,11 +7,20 @@ export const getApiUrl = (): string => {
 
     if (!url) {
         throw new Error(
-            "API URL is not configured. Set EXPO_PUBLIC_API_URL in your .env file."
+            "[VISTRA CONFIG] API URL is not configured. Set EXPO_PUBLIC_API_URL (and EXPO_PUBLIC_IS_PROD if needed) in your .env file. Copy .env.example to .env and fill in the values."
         );
     }
 
     return url;
+};
+
+export const isApiConfigured = (): boolean => {
+    try {
+        getApiUrl();
+        return true;
+    } catch {
+        return false;
+    }
 };
 
 // API major version prefix. Must match backend main.py API_V1_PREFIX.

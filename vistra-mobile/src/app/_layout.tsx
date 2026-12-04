@@ -2,6 +2,7 @@ import "@/global.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatedSplash } from "@/components/ui/AnimatedSplash";
+import { getStoredAccessToken } from "@/api/axios_client";
 import { Inter_400Regular, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono";
 import { Poppins_600SemiBold } from "@expo-google-fonts/poppins";
@@ -23,6 +24,8 @@ export default function RootLayout() {
     JetBrainsMono_400Regular,
   });
   const [splashDone, setSplashDone] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
     if (fontsLoaded) {
@@ -30,7 +33,25 @@ export default function RootLayout() {
     }
   }, [fontsLoaded]);
 
-  if (!fontsLoaded) {
+  useEffect(() => {
+    let mounted = true;
+    const checkAuth = async () => {
+      try {
+        const token = await getStoredAccessToken();
+        if (mounted) setIsAuthenticated(!!token);
+      } catch {
+        if (mounted) setIsAuthenticated(false);
+      } finally {
+        if (mounted) setAuthChecked(true);
+      }
+    };
+    checkAuth();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (!fontsLoaded || !authChecked) {
     return null;
   }
 
@@ -40,7 +61,7 @@ export default function RootLayout() {
         <Stack initialRouteName="index" screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
-          <Stack.Screen name="(patient)" />
+          {isAuthenticated && <Stack.Screen name="(patient)" />}
         </Stack>
 
         {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}

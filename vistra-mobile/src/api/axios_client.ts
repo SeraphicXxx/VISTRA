@@ -70,7 +70,15 @@ export const getStoredUserId = async (): Promise<string | null> => {
     return secureStore.get(TOKEN_KEYS.USER_ID);
 };
 
-const API_URL = getApiUrl();
+let API_URL: string;
+export let apiConfigError: Error | null = null;
+
+try {
+    API_URL = getApiUrl();
+} catch (error) {
+    API_URL = "";
+    apiConfigError = error as Error;
+}
 
 let refreshPromise: Promise<string> | null = null;
 
