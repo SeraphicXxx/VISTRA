@@ -14,6 +14,8 @@ import { View } from "react-native";
 
 const queryClient = new QueryClient();
 
+export { queryClient };
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

@@ -15,10 +15,12 @@ import { PATIENT_PROFILE, type ProfileTabId } from "@/mock/profile";
 // vitals now fetched from API via usePatientLatestVitalSigns in VitalsTab
 import { profileStyles as styles } from "@/styles/profile.styles";
 import { Ionicons } from "@expo/vector-icons";
+import { ActivityIndicator } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useLogout } from "@/hooks/useLogout";
 
 const isProfileTabId = (value?: string): value is ProfileTabId =>
   PROFILE_TABS.some((tab) => tab.id === value);
@@ -30,11 +32,17 @@ export default function ProfileScreen() {
     isProfileTabId(params.tab) ? params.tab : null
   );
 
+  const logout = useLogout();
+
   useEffect(() => {
     if (isProfileTabId(params.tab)) setActiveTab(params.tab);
   }, [params.tab, params.t]);
 
   const { personal, medical, family, results } = PATIENT_PROFILE;
+
+  const handleLogout = () => {
+    logout.mutate();
+  };
 
   const activeLabel = PROFILE_TABS.find((tab) => tab.id === activeTab)?.label ?? "";
 
@@ -69,6 +77,27 @@ export default function ProfileScreen() {
 
           <Reveal delay={60}>
             <ProfileMenu active={activeTab} onChange={setActiveTab} />
+          </Reveal>
+
+          <Reveal delay={120}>
+            <View style={styles.logoutRow}>
+              <Pressable
+                onPress={handleLogout}
+                disabled={logout.isPending}
+                accessibilityRole="button"
+                accessibilityLabel="Log out"
+                style={styles.logoutButton}
+              >
+                <Ionicons
+                  name={logout.isPending ? "reload-circle" : "log-out"}
+                  size={20}
+                  color="#c62828"
+                />
+                <Text style={styles.logoutText}>
+                  {logout.isPending ? "Signing out…" : "Sign out"}
+                </Text>
+              </Pressable>
+            </View>
           </Reveal>
         </ScrollView>
       </SafeAreaView>

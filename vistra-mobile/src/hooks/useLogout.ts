@@ -1,0 +1,42 @@
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/api/services/auth.service";
+import { clearTokens } from "@/api/axios_client";
+import { queryClient } from "@/app/_layout";
+import { router } from "expo-router";
+import { ServiceError } from "@/api/service_helpers";
+
+/**
+ * Logout hook.
+ *
+ * Calls the backend /auth/logout/ endpoint, then unconditionally clears
+ * local tokens, clears the React Query cache, forces RootLayout to
+ * re-check authentication, and navigates to /login.
+ *
+ * Even if the backend logout call fails, local session data is still
+ * purged so a stranded token can never remain after logout.
+ */
+export function useLogout() {
+  return useMutation({
+    mutationFn: async () => {
+      const result = await authService.logout();
+
+      if (!result.success) {
+        throw new ServiceError(result.message, result.code);
+      }
+
+      return result;
+    },
+    onSuccess: async () => {
+      await clearTokens();
+      queryClient.clear();
+      router.replace("/login");
+    },
+    onError: async () => {
+      // Backend logout failed — still clear everything locally so the
+      // session cannot remain stranded.
+      await clearTokens();
+      queryClient.clear();
+      router.replace("/login");
+    },
+  });
+}

@@ -165,4 +165,24 @@ export const profileStyles = StyleSheet.create({
     color: brand.textPrimary,
     marginTop: 4,
   },
+  logoutRow: {
+    marginTop: 20,
+    paddingHorizontal: 4,
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e57373",
+    backgroundColor: "#ffebee",
+  },
+  logoutText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: "#c62828",
+  },
 });

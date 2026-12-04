@@ -12,12 +12,14 @@ import {
   type Filter,
   type Sort,
 } from "@/constants/recordsConfig";
-import { PATIENT_RECORDS, type PatientRecord } from "@/mock/records";
+import type { PatientRecord } from "@/mock/records";
 import { recordsStyles as styles } from "@/styles/records.styles";
 import { Ionicons } from "@expo/vector-icons";
+import { ActivityIndicator } from "react-native";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { usePatientMedicalDentalSummary } from "@/hooks/usePatientOverview";
 
 function RecordCard({ record }: { record: PatientRecord }) {
   const { day, month } = parseDate(record.date);
@@ -61,23 +63,34 @@ export default function RecordsScreen() {
   const [sort, setSort] = useState<Sort>("newest");
   const [sortOpen, setSortOpen] = useState(false);
 
+  const { data: visits, isLoading } = usePatientMedicalDentalSummary();
+
+  const records: PatientRecord[] = (visits ?? []).map((v) => ({
+    id: v.id,
+    kind: v.treatmentType.toLowerCase() === "medical" ? "medical" : "dental",
+    title: v.complaint,
+    doctor: v.doctor,
+    date: v.date,
+    status: "completed",
+  }));
+
   const counts = useMemo<Record<Filter, number>>(
     () => ({
-      all: PATIENT_RECORDS.length,
-      medical: PATIENT_RECORDS.filter((r) => r.kind === "medical").length,
-      dental: PATIENT_RECORDS.filter((r) => r.kind === "dental").length,
+      all: records.length,
+      medical: records.filter((r) => r.kind === "medical").length,
+      dental: records.filter((r) => r.kind === "dental").length,
     }),
-    [],
+    [records]
   );
 
   const visible = useMemo(() => {
     const list =
       filter === "all"
-        ? PATIENT_RECORDS
-        : PATIENT_RECORDS.filter((r) => r.kind === filter);
+        ? records
+        : records.filter((r) => r.kind === filter);
 
     return sortRecords(list, sort);
-  }, [filter, sort]);
+  }, [records, filter, sort]);
 
   const chooseSort = (next: Sort) => {
     setSort(next);
@@ -86,116 +99,120 @@ export default function RecordsScreen() {
 
   return (
     <View style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        onScrollBeginDrag={() => setSortOpen(false)}
-      >
-        <Reveal delay={0} distance={16}>
-          <View style={styles.headerRow}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.title}>Records</Text>
-              <Text style={styles.subtitle}>
-                Your medical and dental history in one place
-              </Text>
-            </View>
-          </View>
-        </Reveal>
-
-        <Reveal delay={120} distance={16}>
-          <View style={styles.segmented}>
-            {FILTERS.map((item) => {
-              const active = filter === item.key;
-
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => {
-                    setFilter(item.key);
-                    setSortOpen(false);
-                  }}
-                  style={[styles.segment, active && styles.segmentActive]}
-                >
-                  <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                    {item.label}
-                  </Text>
-                  <Text style={styles.segmentCount}>{counts[item.key]}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </Reveal>
-
-        <Reveal delay={180} distance={16} style={{ zIndex: 10 }}>
-          <View style={styles.toolbar}>
-            <Text style={styles.count}>{visible.length} records</Text>
-
-            <View style={styles.sortWrap}>
-              <Pressable
-                onPress={() => setSortOpen((open) => !open)}
-                style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-              >
-                <View style={styles.sortButton}>
-                  <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
-                  <Ionicons
-                    name={sortOpen ? "chevron-up" : "chevron-down"}
-                    size={14}
-                    color={brand.primaryDark}
-                  />
-                </View>
-              </Pressable>
-
-              {sortOpen && (
-                <View style={styles.sortMenu}>
-                  {SORT_OPTIONS.map((option) => {
-                    const active = option.key === sort;
-
-                    return (
-                      <Pressable
-                        key={option.key}
-                        onPress={() => chooseSort(option.key)}
-                        style={({ pressed }) => [
-                          styles.sortOption,
-                          active && styles.sortOptionActive,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.sortOptionText,
-                            active && styles.sortOptionTextActive,
-                          ]}
-                        >
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-          </View>
-        </Reveal>
-
-        <View style={styles.list}>
-          {visible.length > 0 ? (
-            visible.map((record, index) => (
-              <Reveal key={record.id} delay={240 + index * 90} distance={18}>
-                <RecordCard record={record} />
-              </Reveal>
-            ))
-          ) : (
-            <Reveal delay={240} distance={16}>
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>No records here</Text>
-                <Text style={styles.emptyText}>
-                  Records from your visits will appear here.
+      {isLoading ? (
+        <ActivityIndicator size="large" color={brand.primaryDark} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          onScrollBeginDrag={() => setSortOpen(false)}
+        >
+          <Reveal delay={0} distance={16}>
+            <View style={styles.headerRow}>
+              <View style={styles.titleBlock}>
+                <Text style={styles.title}>Records</Text>
+                <Text style={styles.subtitle}>
+                  Your medical and dental history in one place
                 </Text>
               </View>
-            </Reveal>
-          )}
-        </View>
-      </ScrollView>
+            </View>
+          </Reveal>
+
+          <Reveal delay={120} distance={16}>
+            <View style={styles.segmented}>
+              {FILTERS.map((item) => {
+                const active = filter === item.key;
+
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => {
+                      setFilter(item.key);
+                      setSortOpen(false);
+                    }}
+                    style={[styles.segment, active && styles.segmentActive]}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                      {item.label}
+                    </Text>
+                    <Text style={styles.segmentCount}>{counts[item.key]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Reveal>
+
+          <Reveal delay={180} distance={16} style={{ zIndex: 10 }}>
+            <View style={styles.toolbar}>
+              <Text style={styles.count}>{visible.length} records</Text>
+
+              <View style={styles.sortWrap}>
+                <Pressable
+                  onPress={() => setSortOpen((open) => !open)}
+                  style={({ pressed }) => (pressed ? styles.pressed : undefined)}
+                >
+                  <View style={styles.sortButton}>
+                    <Text style={styles.sortText}>Sort: {SORT_LABEL[sort]}</Text>
+                    <Ionicons
+                      name={sortOpen ? "chevron-up" : "chevron-down"}
+                      size={14}
+                      color={brand.primaryDark}
+                    />
+                  </View>
+                </Pressable>
+
+                {sortOpen && (
+                  <View style={styles.sortMenu}>
+                    {SORT_OPTIONS.map((option) => {
+                      const active = option.key === sort;
+
+                      return (
+                        <Pressable
+                          key={option.key}
+                          onPress={() => chooseSort(option.key)}
+                          style={({ pressed }) => [
+                            styles.sortOption,
+                            active && styles.sortOptionActive,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.sortOptionText,
+                              active && styles.sortOptionTextActive,
+                            ]}
+                          >
+                            {option.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+            </View>
+          </Reveal>
+
+          <View style={styles.list}>
+            {visible.length > 0 ? (
+              visible.map((record, index) => (
+                <Reveal key={record.id} delay={240 + index * 90} distance={18}>
+                  <RecordCard record={record} />
+                </Reveal>
+              ))
+            ) : (
+              <Reveal delay={240} distance={16}>
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>No records here</Text>
+                  <Text style={styles.emptyText}>
+                    Records from your visits will appear here.
+                  </Text>
+                </View>
+              </Reveal>
+            )}
+          </View>
+        </ScrollView>
+      )}
     </View>
   );
 }
