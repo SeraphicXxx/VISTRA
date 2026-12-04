@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { authService } from "@/api/services/auth.service";
-import { clearTokens } from "@/api/axios_client";
+import { authService } from "@/features/auth/data/api/authService";
+import { clearTokens } from "@/core/infrastructure/storage/secureTokenStore";
 import { queryClient } from "@/app/_layout";
 import { router } from "expo-router";
-import { ServiceError } from "@/api/service_helpers";
+import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 /**
  * Logout hook.

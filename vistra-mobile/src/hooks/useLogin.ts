@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { authService, type LoginResponse } from "@/api/services/auth.service";
-import { setTokens, setUserId, setStoredRole } from "@/api/axios_client";
-import { ServiceError } from "@/api/service_helpers";
+import { authService } from "@/features/auth/data/api/authService";
+import type { LoginResponse } from "@/features/auth/data/dto/LoginResponse.dto";
+import { setTokens, setUserId, setStoredRole } from "@/core/infrastructure/storage/secureTokenStore";
+import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 export function useLogin() {
   return useMutation<LoginResponse, ServiceError, { identifier: string; password: string }>({

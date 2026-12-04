@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLogin } from "@/hooks/useLogin";
-import { ServiceError } from "@/api/service_helpers";
+import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 const CAMPUS_BACKGROUND = require("../../assets/images/campus-background.jpg");
 const VISTRA_LOGO = require("../../assets/images/vistra-logo.png");

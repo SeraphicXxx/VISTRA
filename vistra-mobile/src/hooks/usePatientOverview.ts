@@ -7,7 +7,7 @@ import {
   type BackendVitalSigns,
 } from "@/api/services/patient.service";
 import { mapBackendVitalSignsToVitalSigns } from "@/api/services/vitals.service";
-import { ServiceError } from "@/api/service_helpers";
+import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 function assertSuccess<T>(
   result:

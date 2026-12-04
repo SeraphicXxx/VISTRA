@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { getStoredUserId } from "@/api/axios_client";
+import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore";
 
 import type { VitalSigns } from "@/api/services/vitals.service";
 import { VitalsRow } from "@/components/overview/VitalsRow";

@@ -5,7 +5,7 @@ import { AnimatedSplash } from "@/components/ui/AnimatedSplash";
 import {
   getStoredAccessToken,
   getStoredRole,
-} from "@/api/axios_client";
+} from "@/core/infrastructure/storage/secureTokenStore";
 import { Inter_400Regular, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono";
 import { Poppins_600SemiBold } from "@expo-google-fonts/poppins";

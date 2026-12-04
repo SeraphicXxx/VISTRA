@@ -1,6 +1,7 @@
-import { apiClient, getStoredUserId } from "@/api/axios_client";
-import { API_ENDPOINTS } from "@/config/ApiConfig";
-import { handleServiceErrors, ok } from "@/api/service_helpers";
+import { apiClient } from "@/core/infrastructure/http/axiosClient";
+import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore";
+import { API_ENDPOINTS } from "@/core/infrastructure/config/apiConfig";
+import { handleServiceErrors, ok } from "@/core/infrastructure/serviceHelpers";
 
 export interface CreateVitalSignsRequest {
   patient_id: string;
