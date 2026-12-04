@@ -1,9 +1,12 @@
-import { AppHeader } from "@/components/navigation/AppHeader";
-import { PatientTabBar } from "@/components/navigation/PatientTabBar";
+import { AppHeader } from "@/features/patient/presentation/components/navigation/AppHeader";
+import { PatientTabBar } from "@/features/patient/presentation/components/navigation/PatientTabBar";
 import { Tabs, useSegments, router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet } from "react-native";
-import { mapVistraVitalsToVitalSigns } from "@/utils/mapper";
+import {
+  mapVistraVitalsToVitalSigns,
+  parseVitalsQr,
+} from "@/features/patient/data/api/vitalsService";
 
 const TAB_FADE_MS = 320;
 const TAB_SHIFT = 12;
@@ -26,7 +29,7 @@ export default function PatientTabsLayout() {
   const handleKioskScan = (value: string) => {
     try {
       const payload = JSON.parse(value);
-      const vitalSigns = mapVistraVitalsToVitalSigns(payload);
+      const vitalSigns = mapVistraVitalsToVitalSigns(parseVitalsQr(payload));
       void router.push({
         pathname: "/record/VitalsPreviewScreen",
         params: { vitals: JSON.stringify(vitalSigns) },

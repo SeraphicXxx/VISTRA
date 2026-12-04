@@ -96,3 +96,577 @@ Then `npx expo install expo-secure-store` and add `vistra-mobile/.env` with `EXP
 - Frontend: `npm run dev`, `npm run build` must pass. `npm run lint` only checks JS – also run `npx tsc --noEmit` for TS changes.
 - Mobile: `npx expo start`, `npx tsc --noEmit`, `npx expo lint`. `npx expo-doctor` if native modules misbehave.
 - Cross-check: backend route prefix must match `API_ENDPOINTS`; mobile `EXPO_PUBLIC_API_URL` and web `VITE_*_API_URL` must match the running backend port.
+
+# Engineering Architecture Standard: Feature-Based Layered Architecture
+
+## 1. Objective
+
+Follow **Feature-Based Layered Architecture** when designing, implementing, modifying, or refactoring application code.
+
+The architecture must organize the application around business features while maintaining clear separation of responsibilities between presentation, application logic, data access, and infrastructure.
+
+The primary goals are:
+
+- Maintainability
+- Scalability
+- Separation of concerns
+- Reusability
+- Testability
+- Low coupling
+- High cohesion
+- Predictable data flow
+
+Apply these principles consistently throughout the project.
+
+Do not introduce unnecessary abstractions or complexity. The architecture should remain proportional to the application's actual requirements.
+
+---
+
+## 2. Core Architectural Principles
+
+### 2.1 Feature-Based Organization
+
+Organize application code around business domains or features rather than grouping the entire application exclusively by technical file type.
+
+Examples:
+
+- Authentication
+- Users
+- Patients
+- Appointments
+- Payments
+- Notifications
+- Reports
+
+Each feature should own its relevant implementation, including its presentation, application logic, data access, and types.
+
+Shared functionality should live in a common shared or core area only when it is genuinely reused or represents an application-wide responsibility.
+
+### 2.2 Layered Separation
+
+Each feature should follow these conceptual layers:
+
+1. **Presentation Layer**
+2. **Application Layer**
+3. **Data Layer**
+4. **Infrastructure Layer**
+
+These layers have distinct responsibilities and must not become interchangeable.
+
+### 2.3 Dependency Direction
+
+Dependencies should flow toward stable abstractions and application rules.
+
+The presentation layer must not directly depend on infrastructure implementation details.
+
+The application layer should coordinate operations without becoming responsible for HTTP transport, database connections, or UI rendering.
+
+The data layer should implement data-access responsibilities without controlling presentation behavior.
+
+Infrastructure should provide technical capabilities such as HTTP communication, storage, logging, and external integrations.
+
+Avoid circular dependencies between features and layers.
+
+### 2.4 Single Responsibility
+
+Every module, class, component, function, and service should have a clear responsibility.
+
+Avoid:
+
+- Components that handle UI, API requests, authentication, and business rules simultaneously.
+- Services that manage unrelated features.
+- Large files containing multiple unrelated responsibilities.
+- Duplicate implementations of the same business operation.
+
+### 2.5 High Cohesion and Low Coupling
+
+Keep related functionality together.
+
+A feature should be understandable without requiring developers to inspect unrelated parts of the application.
+
+Features may communicate through clearly defined interfaces or shared application-level contracts.
+
+Avoid unnecessary cross-feature imports and direct manipulation of another feature's internal implementation.
+
+---
+
+## 3. Layer Responsibilities
+
+### 3.1 Presentation Layer
+
+Responsible for interacting with users and displaying application information.
+
+Contains:
+
+- Screens and pages
+- UI components
+- Feature-specific presentation hooks
+- View models or presentation controllers, where appropriate
+- Form presentation
+- Loading states
+- Error states
+- Empty states
+
+Rules:
+
+- Must not directly communicate with databases or external services.
+- Must not contain HTTP transport configuration.
+- Must not implement infrastructure-specific logic.
+- Must not duplicate business rules.
+- Should delegate application operations to the application layer.
+- Should remain focused on rendering and user interaction.
+
+### 3.2 Application Layer
+
+Responsible for coordinating application operations and implementing application workflows.
+
+Contains:
+
+- Use cases
+- Application services
+- Feature-specific hooks or controllers
+- Command and query orchestration
+- Application-level validation
+- Workflow coordination
+
+Rules:
+
+- Coordinates operations involving one or more data sources.
+- Must not depend on UI components.
+- Must not directly manage HTTP transport.
+- Must not contain database connection configuration.
+- Should depend on clearly defined data-access contracts when those abstractions provide meaningful value.
+- Must not introduce unnecessary use cases for trivial operations.
+
+Use cases should be introduced when an operation contains meaningful business orchestration, multiple steps, or reusable application behavior.
+
+Simple operations do not automatically require a dedicated use-case module.
+
+### 3.3 Data Layer
+
+Responsible for retrieving, submitting, transforming, and organizing application data.
+
+Contains:
+
+- API services
+- Repositories
+- Data transfer objects (DTOs)
+- Data mappers
+- Query definitions
+- Data-access adapters
+
+Rules:
+
+- API services handle communication with external APIs or backend endpoints.
+- Repositories provide a consistent interface for accessing feature data.
+- DTOs represent external data contracts.
+- Mappers transform external representations into application models when needed.
+- Data-access implementation must not leak unnecessary infrastructure details into presentation components.
+- Do not duplicate caching or state-management responsibilities unnecessarily.
+
+Use the Repository Pattern when it provides a useful abstraction over data sources or data-access behavior. Do not create repositories that merely forward every method without adding meaningful separation.
+
+### 3.4 Infrastructure Layer
+
+Responsible for technical implementations and external system communication.
+
+Contains:
+
+- HTTP clients
+- Request and response interceptors
+- Database clients
+- Secure storage
+- File storage
+- Logging
+- External service integrations
+- Environment configuration
+- Platform-specific integrations
+
+Rules:
+
+- Infrastructure must not contain presentation logic.
+- Shared infrastructure should be configured centrally.
+- External dependencies should be isolated behind appropriate interfaces where useful.
+- Secrets and sensitive credentials must be handled securely.
+- Infrastructure failures should be translated into errors that higher layers can handle consistently.
+
+---
+
+## 4. Feature Module Structure
+
+Use the following as a conceptual reference:
+
+```text
+src/
+│
+├── app/
+│   ├── navigation/
+│   ├── providers/
+│   └── configuration/
+│
+├── core/
+│   ├── infrastructure/
+│   ├── api/
+│   ├── auth/
+│   ├── config/
+│   └── utilities/
+│
+├── features/
+│   ├── feature-name/
+│   │   ├── presentation/
+│   │   │   ├── screens/
+│   │   │   ├── components/
+│   │   │   └── hooks/
+│   │   │
+│   │   ├── application/
+│   │   │   ├── hooks/
+│   │   │   └── use-cases/
+│   │   │
+│   │   ├── data/
+│   │   │   ├── api/
+│   │   │   ├── repositories/
+│   │   │   ├── mappers/
+│   │   │   └── dto/
+│   │   │
+│   │   ├── domain/
+│   │   │   ├── models/
+│   │   │   └── contracts/
+│   │   │
+│   │   └── index.ts
+│   │
+│   └── another-feature/
+│
+└── shared/
+    ├── components/
+    ├── hooks/
+    ├── types/
+    └── utilities/
+```
+
+This structure is a guideline, not a requirement to create every directory.
+
+Create folders only when they contain meaningful implementation.
+
+Small features may use a simpler structure. Larger features may use additional internal modules.
+
+Do not create empty directories or placeholder abstractions merely to make every feature look identical.
+
+---
+
+## 5. Data Flow and Communication Rules
+
+Follow a predictable communication path.
+
+General flow:
+
+```text
+User Interaction
+      ↓
+Presentation Component
+      ↓
+Application Hook / Use Case
+      ↓
+Repository
+      ↓
+API Service
+      ↓
+HTTP Client
+      ↓
+External Backend
+```
+
+The response travels back through the relevant layers.
+
+Rules:
+
+1. Presentation components request application operations.
+2. Application logic coordinates the required operation.
+3. Repositories manage feature-level data access.
+4. API services handle endpoint communication.
+5. Infrastructure handles the actual external communication.
+6. Returned data is transformed when necessary.
+7. Presentation receives data in a form suitable for rendering.
+
+Do not allow presentation components to bypass these boundaries without a documented architectural reason.
+
+For applications using a server-state library, its caching and synchronization responsibilities must be clearly defined.
+
+---
+
+## 6. Shared Code and Cross-Feature Communication
+
+### Core
+
+Use `core/` for application-wide technical capabilities.
+
+Examples:
+
+- HTTP client configuration
+- Authentication infrastructure
+- Environment configuration
+- Logging
+- Global providers
+- Shared platform integrations
+
+### Shared
+
+Use `shared/` for genuinely reusable, application-independent functionality.
+
+Examples:
+
+- Generic UI components
+- Formatting utilities
+- Reusable hooks
+- Common types
+- Validation helpers
+
+### Cross-feature dependencies
+
+When one feature needs another feature's functionality:
+
+- Prefer a public feature interface.
+- Avoid importing another feature's internal files.
+- Avoid circular dependencies.
+- Keep ownership of business logic within the feature responsible for it.
+- Extract functionality into shared modules only when it is truly generic or jointly owned.
+
+Do not turn `shared/` into a dumping ground for unrelated code.
+
+---
+
+## 7. State Management Rules
+
+Separate state according to its purpose.
+
+### Server State
+
+Data originating from external APIs or backend services.
+
+Use an appropriate server-state management solution.
+
+Responsibilities include:
+
+- Fetching
+- Caching
+- Refetching
+- Synchronization
+- Mutation handling
+- Loading and error states
+
+### Local UI State
+
+Temporary state used by an individual screen or component.
+
+Examples:
+
+- Modal visibility
+- Selected tab
+- Expanded sections
+- Temporary input values
+
+Keep this state local whenever possible.
+
+### Global Client State
+
+Use global state only when multiple unrelated parts of the application genuinely need the same client-side state.
+
+Examples:
+
+- Application-wide preferences
+- Shared workflow state
+- Global UI configuration
+
+Do not place all application data into one global store.
+
+Do not maintain multiple competing sources of truth.
+
+---
+
+## 8. API and Infrastructure Rules
+
+All external communication must follow centralized infrastructure conventions.
+
+Requirements:
+
+- Use a centralized HTTP client where appropriate.
+- Keep endpoint definitions organized by feature.
+- Centralize authentication transport and token handling.
+- Normalize errors consistently.
+- Configure timeouts.
+- Avoid hardcoded URLs and credentials.
+- Validate external data where necessary.
+- Keep API contracts and application models distinguishable.
+- Avoid duplicating backend business logic.
+
+Infrastructure implementations should be replaceable without requiring widespread changes to presentation code.
+
+---
+
+## 9. Error Handling
+
+Establish consistent error-handling boundaries.
+
+- Infrastructure handles low-level technical failures.
+- Data-access modules translate external failures when appropriate.
+- Application logic handles workflow-specific failure conditions.
+- Presentation displays appropriate user-facing feedback.
+
+Avoid silently swallowing errors.
+
+Avoid exposing internal stack traces, database details, tokens, or sensitive information to users.
+
+Distinguish validation errors, authentication errors, authorization errors, network failures, and unexpected application errors.
+
+---
+
+## 10. Type Safety and Data Contracts
+
+Use strong typing throughout the application.
+
+Requirements:
+
+- Avoid unnecessary use of `any`.
+- Define explicit function inputs and outputs.
+- Keep API DTOs separate from application models when their structures differ.
+- Use consistent naming conventions.
+- Avoid duplicating types across unrelated modules.
+- Validate untrusted external input at appropriate boundaries.
+- Keep types close to the feature that owns them unless they are genuinely shared.
+
+Where backend schemas can be used to generate frontend types, prefer a reliable generated contract rather than maintaining duplicate definitions manually.
+
+---
+
+## 11. Testing Requirements
+
+Architecture must support testing each layer independently.
+
+Recommended testing boundaries:
+
+| Layer | Testing focus |
+|---|---|
+| Presentation | Rendering, interactions, states |
+| Application | Workflow and orchestration behavior |
+| Data | Repository and API service behavior |
+| Infrastructure | HTTP, storage, and integration behavior |
+
+Requirements:
+
+- Test important business workflows.
+- Test error handling.
+- Test validation.
+- Test authentication-related operations.
+- Mock external dependencies at appropriate boundaries.
+- Avoid tests that depend unnecessarily on implementation details.
+
+Prioritize critical application workflows over arbitrary code coverage targets.
+
+---
+
+## 12. Rules for Adding New Features
+
+When implementing a new feature:
+
+1. Identify the business responsibility and ownership of the feature.
+2. Inspect existing architectural conventions.
+3. Create the feature under the feature directory.
+4. Separate presentation, application, data, and infrastructure responsibilities as needed.
+5. Reuse existing shared infrastructure.
+6. Define clear data contracts.
+7. Implement the required data-access operations.
+8. Connect the application workflow to presentation.
+9. Handle loading, error, empty, and success states.
+10. Add appropriate tests.
+11. Verify that the feature does not introduce unnecessary dependencies or duplicate functionality.
+
+Do not implement a new global abstraction for a problem that belongs to one feature.
+
+---
+
+## 13. Rules for Modifying Existing Features
+
+Before changing an existing feature:
+
+1. Inspect its current implementation.
+2. Understand its existing dependencies.
+3. Identify the responsible architectural layer.
+4. Check whether similar functionality already exists.
+5. Preserve working behavior.
+6. Make the smallest appropriate change.
+7. Update affected tests and contracts.
+8. Verify that the change does not violate existing layer boundaries.
+
+Do not perform unrelated refactoring during feature implementation.
+
+If an architectural problem is discovered, document it separately unless fixing it is necessary for the requested task.
+
+---
+
+## 14. Rules Against Overengineering
+
+The architecture must remain practical.
+
+Do not:
+
+- Create interfaces for every function without a reason.
+- Create a repository for every trivial API call automatically.
+- Create use cases that only forward arguments.
+- Create unnecessary wrapper components.
+- Introduce dependency injection frameworks without a clear benefit.
+- Create multiple abstractions around the same responsibility.
+- Duplicate business models across every layer without a purpose.
+- Move files solely to make the folder structure appear more sophisticated.
+- Introduce new libraries without evaluating existing dependencies.
+
+Prefer the simplest design that preserves clear responsibilities and allows future change.
+
+---
+
+## 15. Existing Project Compatibility
+
+Before applying this standard, inspect the existing project.
+
+The agent must:
+
+- Identify the existing framework and architecture.
+- Understand existing naming and organization conventions.
+- Identify reusable implementations.
+- Identify existing infrastructure and state-management solutions.
+- Avoid replacing working implementations without justification.
+- Adapt the architectural principles to the project's actual technology stack.
+
+This standard defines responsibilities and boundaries, not mandatory library choices.
+
+Do not force identical implementations across different platforms.
+
+---
+
+## 16. Completion and Self-Review Checklist
+
+Before considering an implementation complete, verify:
+
+- [ ] Code belongs to the correct feature.
+- [ ] Each module has a clear responsibility.
+- [ ] Presentation is separated from data access.
+- [ ] Infrastructure details are not leaking into UI components.
+- [ ] Business logic is not duplicated.
+- [ ] Dependencies follow the intended direction.
+- [ ] No unnecessary circular dependencies exist.
+- [ ] Shared code is genuinely reusable.
+- [ ] Types and data contracts are consistent.
+- [ ] Errors are handled appropriately.
+- [ ] Loading, empty, and success states are handled.
+- [ ] Sensitive data is handled securely.
+- [ ] Relevant tests have been added or updated.
+- [ ] Existing functionality has been preserved.
+- [ ] No unnecessary abstractions or dependencies were introduced.
+
+## 17. Final Architectural Principle
+
+**Organize by feature. Separate by responsibility. Depend on abstractions where they provide value. Keep infrastructure isolated. Keep presentation simple.**
+
+The architecture exists to make software easier to understand, maintain, test, and extend.
+
+Follow the principles consistently, but use engineering judgment when deciding how much structure an individual feature actually needs.
+
+Do not sacrifice simplicity for architectural uniformity.

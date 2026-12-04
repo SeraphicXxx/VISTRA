@@ -5,9 +5,9 @@
 | Field | Value |
 |-------|-------|
 | Project | VISTRA — Clinic Management System |
-| Frontend directory | `frontend/` |
-| Entry point | `frontend/src/main.jsx` |
-| App root | `frontend/src/App.tsx` |
+| Frontend directory | `../../frontend` |
+| Entry point | `../../frontend/src/main.jsx` |
+| App root | `../../frontend/src/App.tsx` |
 | Package name | `vistra` |
 | Version | `0.0.0` (private) |
 
@@ -100,7 +100,7 @@ VITE_IS_PROD=false
 | `typecheck` | `tsc --noEmit` |
 | `preview` | `vite preview` |
 
-## 4. Directory Tree (`frontend/src/`)
+## 4. Directory Tree (`../../frontend/src`)
 
 ```
 src/

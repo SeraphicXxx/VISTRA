@@ -1,7 +1,7 @@
 import "@/global.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AnimatedSplash } from "@/components/ui/AnimatedSplash";
+import { AnimatedSplash } from "@/shared/components/AnimatedSplash";
 import {
   getStoredAccessToken,
   getStoredRole,
