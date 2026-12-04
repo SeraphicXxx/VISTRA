@@ -106,7 +106,8 @@ export function normalizeError(error: unknown) {
         const status = axiosErr.response?.status;
 
         if (status === 401) {
-            return fail("Unauthorized", 401);
+            const data = axiosErr.response?.data as { detail?: string } | undefined;
+            return fail(data?.detail || "Unauthorized", 401);
         }
 
         if (status === 422) {
