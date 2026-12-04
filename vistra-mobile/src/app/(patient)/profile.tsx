@@ -11,7 +11,14 @@ import { VitalsTab } from "@/components/profile/VitalsTab";
 import { PROFILE_TABS } from "@/constants/profile";
 import { brand } from "@/constants/theme";
 import { PATIENT_HEALTH_RISKS } from "@/mock/healthRisk";
-import { PATIENT_PROFILE, type ProfileTabId } from "@/mock/profile";
+import {
+  PATIENT_PROFILE,
+  type ExaminationResults,
+  type FamilyHistory,
+  type MedicalHistory,
+  type PersonalInfo,
+  type ProfileTabId,
+} from "@/mock/profile";
 // vitals now fetched from API via usePatientLatestVitalSigns in VitalsTab
 import { profileStyles as styles } from "@/styles/profile.styles";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,6 +28,14 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLogout } from "@/hooks/useLogout";
+
+/**
+ * Mock data is development-only. Production screens must use the backend API.
+ * The non-vitals profile tabs (personal, medical, family, results, risk) are
+ * not yet wired to backend endpoints; they show mock data in __DEV__ and an
+ * empty/placeholder state in production.
+ */
+const USE_MOCK_DATA = __DEV__;
 
 const isProfileTabId = (value?: string): value is ProfileTabId =>
   PROFILE_TABS.some((tab) => tab.id === value);
@@ -38,7 +53,18 @@ export default function ProfileScreen() {
     if (isProfileTabId(params.tab)) setActiveTab(params.tab);
   }, [params.tab, params.t]);
 
-  const { personal, medical, family, results } = PATIENT_PROFILE;
+  const personal: PersonalInfo = USE_MOCK_DATA
+    ? PATIENT_PROFILE.personal
+    : ({} as PersonalInfo);
+  const medical: MedicalHistory = USE_MOCK_DATA
+    ? PATIENT_PROFILE.medical
+    : ({} as MedicalHistory);
+  const family: FamilyHistory = USE_MOCK_DATA
+    ? PATIENT_PROFILE.family
+    : ({} as FamilyHistory);
+  const results: ExaminationResults = USE_MOCK_DATA
+    ? PATIENT_PROFILE.results
+    : ({} as ExaminationResults);
 
   const handleLogout = () => {
     logout.mutate();
@@ -46,20 +72,49 @@ export default function ProfileScreen() {
 
   const activeLabel = PROFILE_TABS.find((tab) => tab.id === activeTab)?.label ?? "";
 
+  const ComingSoonPlaceholder = ({ label }: { label: string }) => (
+    <View style={styles.comingSoonContainer}>
+      <Text style={styles.comingSoonTitle}>{label} coming soon</Text>
+      <Text style={styles.comingSoonSubtitle}>
+        This section will be backed by the clinic API in an upcoming release.
+      </Text>
+    </View>
+  );
+
   const renderTab = () => {
     switch (activeTab) {
       case "personal":
-        return <PersonalTab {...personal} />;
+        return USE_MOCK_DATA ? (
+          <PersonalTab {...personal} />
+        ) : (
+          <ComingSoonPlaceholder label="Personal Info" />
+        );
       case "medical":
-        return <MedicalHistoryTab {...medical} />;
+        return USE_MOCK_DATA ? (
+          <MedicalHistoryTab {...medical} />
+        ) : (
+          <ComingSoonPlaceholder label="Medical History" />
+        );
       case "family":
-        return <FamilyHistoryTab {...family} />;
+        return USE_MOCK_DATA ? (
+          <FamilyHistoryTab {...family} />
+        ) : (
+          <ComingSoonPlaceholder label="Family History" />
+        );
       case "vitals":
         return <VitalsTab autoScan={params.scan === "true"} />;
       case "results":
-        return <ExaminationResultsTab {...results} />;
+        return USE_MOCK_DATA ? (
+          <ExaminationResultsTab {...results} />
+        ) : (
+          <ComingSoonPlaceholder label="Examination Results" />
+        );
       case "risk":
-        return <HealthRiskTab predictions={PATIENT_HEALTH_RISKS} />;
+        return USE_MOCK_DATA ? (
+          <HealthRiskTab predictions={PATIENT_HEALTH_RISKS} />
+        ) : (
+          <ComingSoonPlaceholder label="Health Risk" />
+        );
       default:
         return null;
     }
@@ -71,9 +126,20 @@ export default function ProfileScreen() {
         <AppHeader notificationCount={2} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Reveal>
-            <ProfileHeader personal={personal} />
-          </Reveal>
+          {USE_MOCK_DATA ? (
+            <Reveal>
+              <ProfileHeader personal={personal} />
+            </Reveal>
+          ) : (
+            <Reveal>
+              <View style={styles.comingSoonContainer}>
+                <Text style={styles.comingSoonTitle}>Profile coming soon</Text>
+                <Text style={styles.comingSoonSubtitle}>
+                  Your profile will be backed by the clinic API in an upcoming release.
+                </Text>
+              </View>
+            </Reveal>
+          )}
 
           <Reveal delay={60}>
             <ProfileMenu active={activeTab} onChange={setActiveTab} />

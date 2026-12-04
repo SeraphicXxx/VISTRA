@@ -165,6 +165,25 @@ export const profileStyles = StyleSheet.create({
     color: brand.textPrimary,
     marginTop: 4,
   },
+  comingSoonContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 40,
+    gap: 12,
+  },
+  comingSoonTitle: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 16,
+    color: brand.textPrimary,
+  },
+  comingSoonSubtitle: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: brand.textMuted,
+    textAlign: "center",
+    paddingHorizontal: 40,
+  },
   logoutRow: {
     marginTop: 20,
     paddingHorizontal: 4,

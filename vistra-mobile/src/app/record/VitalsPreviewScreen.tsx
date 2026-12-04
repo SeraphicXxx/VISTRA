@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { getStoredUserId } from "@/api/axios_client";
 
-import { VitalSigns } from "@/mock/vitals";
+import type { VitalSigns } from "@/api/services/vitals.service";
 import { VitalsRow } from "@/components/overview/VitalsRow";
 import { patientService, type CreateVitalSignsRequest } from "@/api/services/patient.service";
 
@@ -22,15 +22,6 @@ interface VitalsPreviewScreenProps {
   onBack?: () => void;
   onConfirm?: (vitals: VitalSigns) => void;
 }
-
-const fallbackVitals: VitalSigns = {
-  heartRate: 78,
-  height: 170,
-  recordedAt: "2026-10-27T18:45:00+08:00",
-  spo2: 98,
-  temperature: 36.7,
-  weight: 65,
-};
 
 export default function VitalsPreviewScreen({
   onBack,
@@ -48,12 +39,17 @@ export default function VitalsPreviewScreen({
     }
   })();
 
-  const mappedVitals: VitalSigns = parsedVitals ?? fallbackVitals;
+  const hasValidVitals = parsedVitals !== null;
 
   const [isSaving, setIsSaving] = useState(false);
 
   const handleConfirm = async () => {
     if (isSaving) return;
+
+    if (!hasValidVitals || !parsedVitals) {
+      Alert.alert("Invalid Measurements", "No valid vital signs data to save.");
+      return;
+    }
 
     const patientId = await getStoredUserId();
 
@@ -67,20 +63,19 @@ export default function VitalsPreviewScreen({
     try {
       const payload: CreateVitalSignsRequest = {
         patient_id: patientId,
-        height: mappedVitals.height,
-        weight: mappedVitals.weight,
-        temperature: mappedVitals.temperature,
-        heart_rate: mappedVitals.heartRate,
-        spo2: mappedVitals.spo2,
-        recorded_at: mappedVitals.recordedAt,
+        height: parsedVitals.height,
+        weight: parsedVitals.weight,
+        temperature: parsedVitals.temperature,
+        heart_rate: parsedVitals.heartRate,
+        spo2: parsedVitals.spo2,
+        recorded_at: parsedVitals.recordedAt,
       };
 
       const saved = await patientService.createVitalSigns(payload);
 
       Alert.alert("Success", "Vital signs saved successfully.");
 
-      // Vital signs saved successfully
-      onConfirm?.(mappedVitals);
+      onConfirm?.(parsedVitals);
       void router.back();
     } catch (error) {
       console.error("Failed to save vital signs:", error);
@@ -121,55 +116,65 @@ export default function VitalsPreviewScreen({
           </View>
         </View>
 
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.statusCard}>
-            <View style={styles.statusIcon}>
+        {!hasValidVitals ? (
+          <View style={styles.errorContainer}>
+            <Ionicons name="alert-circle" size={32} color="#c62828" />
+            <Text style={styles.errorTitle}>Invalid measurements</Text>
+            <Text style={styles.errorMessage}>
+              The scanned QR data could not be decoded. Please rescan the kiosk QR code.
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.statusCard}>
+              <View style={styles.statusIcon}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={24}
+                  color="#16845B"
+                />
+              </View>
+
+              <View style={styles.statusText}>
+                <Text style={styles.statusTitle}>QR code scanned</Text>
+                <Text style={styles.statusDescription}>
+                  Vital signs were decoded successfully. Review the values
+                  below before continuing.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionHeading}>
+                Measurement Summary
+              </Text>
+              <Text style={styles.sectionDescription}>
+                Values received from the VISTRA kiosk
+              </Text>
+
+              <VitalsRow vitals={parsedVitals} />
+            </View>
+
+            <View style={styles.infoCard}>
               <Ionicons
-                name="checkmark-circle"
-                size={24}
-                color="#16845B"
+                name="information-circle-outline"
+                size={20}
+                color="#64748B"
               />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoTitle}>Before you continue</Text>
+                <Text style={styles.infoDescription}>
+                  Confirm that these measurements belong to the correct
+                  patient. They will be saved when you confirm.
+                </Text>
+              </View>
             </View>
-
-            <View style={styles.statusText}>
-              <Text style={styles.statusTitle}>QR code scanned</Text>
-              <Text style={styles.statusDescription}>
-                Vital signs were decoded successfully. Review the values
-                below before continuing.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionHeading}>
-              Measurement Summary
-            </Text>
-            <Text style={styles.sectionDescription}>
-              Values received from the VISTRA kiosk
-            </Text>
-
-            <VitalsRow vitals={mappedVitals} />
-          </View>
-
-          <View style={styles.infoCard}>
-            <Ionicons
-              name="information-circle-outline"
-              size={20}
-              color="#64748B"
-            />
-            <View style={styles.infoTextContainer}>
-              <Text style={styles.infoTitle}>Before you continue</Text>
-              <Text style={styles.infoDescription}>
-                Confirm that these measurements belong to the correct
-                patient. They will be saved when you confirm.
-              </Text>
-            </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        )}
 
         <View
           style={[
@@ -179,10 +184,11 @@ export default function VitalsPreviewScreen({
         >
           <Pressable
             onPress={() => void router.replace("/(patient)/profile?tab=vitals&scan=true")}
-            disabled={isSaving}
+            disabled={isSaving || !hasValidVitals}
             style={[
               styles.secondaryButton,
               isSaving && styles.disabledButton,
+              !hasValidVitals && styles.disabledButton,
             ]}
             accessibilityRole="button"
           >
@@ -191,10 +197,11 @@ export default function VitalsPreviewScreen({
 
           <Pressable
             onPress={handleConfirm}
-            disabled={isSaving}
+            disabled={isSaving || !hasValidVitals}
             style={[
               styles.primaryButton,
               isSaving && styles.disabledButton,
+              !hasValidVitals && styles.disabledButton,
             ]}
             accessibilityRole="button"
           >
@@ -259,6 +266,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#64748B",
     marginTop: 4,
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#c62828",
+    marginTop: 16,
+  },
+  errorMessage: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    marginTop: 8,
   },
   scrollView: {
     flex: 1,

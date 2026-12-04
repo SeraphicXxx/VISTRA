@@ -12,6 +12,7 @@ import {
   type Filter,
 } from "@/constants/appointmentsConfig";
 import type { PatientAppointment } from "@/mock/appointments";
+import type { MobileAppointment } from "@/api/services/patient.service";
 import { appointmentsStyles as styles } from "@/styles/appointments.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator } from "react-native";
@@ -29,7 +30,7 @@ export default function AppointmentsScreen() {
   const { data: backendAppointments, isLoading } = usePatientAppointments();
 
   const appointments: PatientAppointment[] = (backendAppointments ?? []).map(
-    (a) => ({
+    (a: MobileAppointment) => ({
       id: a.id,
       type: a.type,
       doctor: a.doctor,

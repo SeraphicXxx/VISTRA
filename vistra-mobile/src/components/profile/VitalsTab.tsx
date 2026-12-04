@@ -3,8 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { VitalsRow } from "@/components/overview/VitalsRow";
 import { VitalsQrScanner } from "@/components/scanner/VitalsQrScanner";
-import {mapVistraVitalsToVitalSigns, VistraVitalsQR } from "@/utils/mapper";
-import { VitalSigns } from "@/mock/vitals";
+import { parseVitalsQr, mapVistraVitalsToVitalSigns, type VistraVitalsQR } from "@/api/services/vitals.service";
 import { router } from "expo-router";
 import { usePatientLatestVitalSigns } from "@/hooks/usePatientOverview";
 
@@ -27,7 +26,7 @@ export function VitalsTab({ vitals: propVitals, autoScan }: VitalsTabProps) {
 
   const handleScanned = (value: string) => {
     try {
-      const payload: VistraVitalsQR = JSON.parse(value);
+      const payload = parseVitalsQr(JSON.parse(value));
       const vitalSigns = mapVistraVitalsToVitalSigns(payload);
 
       router.push({

@@ -1,41 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { patientService, type MobileAppointment, type BackendVitalSigns } from "@/api/services/patient.service";
-import { mapBackendVitalSignsToVitalSigns } from "@/utils/mapper";
+import {
+  patientService,
+  mapBackendAppointment,
+  type MobileAppointment,
+  type BackendAppointment,
+  type BackendVitalSigns,
+} from "@/api/services/patient.service";
+import { mapBackendVitalSignsToVitalSigns } from "@/api/services/vitals.service";
 import { ServiceError } from "@/api/service_helpers";
-
-function formatTime(dateStr: string): string {
-  const d = new Date(dateStr);
-  return d.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function mapBackendAppointment(a: {
-  id: number;
-  scheduled_start: string;
-  status: string;
-  reason?: string | null;
-}): MobileAppointment {
-  const start = new Date(a.scheduled_start);
-  const statusMap: Record<string, MobileAppointment["status"]> = {
-    pending: "pending",
-    confirmed: "upcoming",
-    upcoming: "upcoming",
-    completed: "completed",
-    declined: "declined",
-  };
-
-  return {
-    id: String(a.id),
-    type: a.reason || "Medical check-up",
-    doctor: "Clinic",
-    date: start.toISOString(),
-    time: formatTime(a.scheduled_start),
-    status: statusMap[a.status] ?? "pending",
-    reason: a.reason ?? undefined,
-  };
-}
 
 function assertSuccess<T>(
   result:
@@ -71,9 +43,7 @@ export function usePatientAppointments() {
     queryKey: ["patient", "appointments"],
     queryFn: async () => {
       const result = await patientService.getMyAppointments();
-      const data = assertSuccess<
-        { id: number; scheduled_start: string; status: string; reason?: string | null }[]
-      >(result as any);
+      const data = assertSuccess<BackendAppointment[]>(result as any);
       return data.map(mapBackendAppointment);
     },
   });
