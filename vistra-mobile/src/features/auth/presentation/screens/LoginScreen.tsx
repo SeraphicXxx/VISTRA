@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLogin } from "@/features/auth/application/hooks/useLogin";
+import { getStoredRole } from "@/core/infrastructure/storage/secureTokenStore";
 import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 const CAMPUS_BACKGROUND = require("../../../../../assets/images/campus-background.jpg");
@@ -54,6 +55,12 @@ export function LoginScreen() {
 
     try {
       await login.mutateAsync({ identifier: id, password });
+
+      const role = await getStoredRole();
+      if (role === "staff") {
+        setFormError("Staff accounts sign in through the clinic web portal.");
+        return;
+      }
 
       router.replace("/(patient)/overview");
     } catch (error: unknown) {

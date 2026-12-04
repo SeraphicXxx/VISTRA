@@ -1,4 +1,4 @@
-import type { PatientClassification, ProfileTabId } from "@/features/patient/data/mock/profile";
+import type { PatientClassification, ProfileTabId } from "@/features/patient/domain/models/profile";
 import type { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 

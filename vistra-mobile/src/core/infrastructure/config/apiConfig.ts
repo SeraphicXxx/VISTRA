@@ -29,8 +29,11 @@ const API_V1 = "/api/v1";
 
 // [CONSUMED] auth endpoints
 // [CONSUMED] patient.get_my_profile, patient.get_medical_dental_summary
-// [CONSUMED] vitalSigns.create, vitalSigns.get_latest
-// [CONSUMED] appointment.get_appointment_me
+// [CONSUMED] patient.get_patient_medical_tab, patient.get_patient_dental_tab
+// [CONSUMED] patient.get_patient_medical_history, patient.get_patient_family_history
+// [CONSUMED] vitals.create, vitals.get_latest
+// [CONSUMED] appointment.create_appointment, appointment.get_appointment_me,
+//            appointment.get_appointment_by_id
 // [PLANNED] remaining endpoints not yet wired to mobile UI
 export const API_ENDPOINTS = {
     public: {
@@ -44,7 +47,7 @@ export const API_ENDPOINTS = {
     staff: {
         create_staff: `${API_V1}/staff/`,
         get_all_staff: `${API_V1}/staff/`,
-        getStaffById: (staffId: string) => `${API_V1}/staff/${staffId}/`,
+        get_staff_by_id: (staffId: string) => `${API_V1}/staff/${staffId}/`,
         delete_staff: (staffId: string) => `${API_V1}/staff/${staffId}/`,
         update_staff_access: (staffId: string) => `${API_V1}/staff/${staffId}/access`,
     },
@@ -62,8 +65,14 @@ export const API_ENDPOINTS = {
             `${API_V1}/patients/${patientId}/`,
         get_patient_medical_tab: `${API_V1}/patients/record/medical-tab/`,
         get_patient_dental_tab: `${API_V1}/patients/record/dental-tab/`,
+        get_patient_medical_history: `${API_V1}/patients/record/medical-history/`,
+        get_patient_family_history: `${API_V1}/patients/record/family-history/`,
+        get_patient_medical_record: (medicalId: string) =>
+            `${API_V1}/patients/record/medical/${medicalId}`,
+        get_patient_dental_record: (dentalId: string) =>
+            `${API_V1}/patients/record/dental/${dentalId}`,
     },
-    vitalSigns: {
+    vitals: {
         create: "/api/v1/vital-signs/",
         get_latest: (patientId: string) =>
             `${API_V1}/vital-signs/patient/${patientId}/latest`,

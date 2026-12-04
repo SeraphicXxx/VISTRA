@@ -1,4 +1,4 @@
-import type { PatientRecord, RecordKind, RecordStatus } from "@/features/patient/data/mock/records";
+import type { PatientRecord, RecordKind, RecordStatus } from "@/features/patient/domain/models/record";
 
 export type Filter = "all" | RecordKind;
 export type Sort = "newest" | "oldest" | RecordStatus;

@@ -1,6 +1,6 @@
 import { PROFILE_TABS } from "@/features/patient/presentation/constants/profile";
 import { brand } from "@/shared/constants/theme";
-import type { ProfileTabId } from "@/features/patient/data/mock/profile";
+import type { ProfileTabId } from "@/features/patient/domain/models/profile";
 import { profileStyles as styles } from "@/features/patient/presentation/styles/profile.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { Fragment } from "react";

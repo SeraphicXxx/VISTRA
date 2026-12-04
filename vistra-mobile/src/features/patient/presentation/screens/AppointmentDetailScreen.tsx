@@ -1,10 +1,12 @@
 import { Reveal } from "@/shared/components/Reveal";
 import { SubHeader } from "@/features/patient/presentation/components/navigation/SubHeader";
 import { APPOINTMENT_STATUS_META } from "@/features/patient/presentation/constants/status";
-import { PATIENT_APPOINTMENTS, type AppointmentStatus } from "@/features/patient/data/mock/appointments";
+import type { AppointmentStatus } from "@/features/patient/domain/models/appointment";
+import { usePatientAppointment } from "@/features/patient/application/hooks/usePatientOverview";
 import { appointmentDetailStyles as styles } from "@/features/patient/presentation/styles/appointmentDetail.styles";
+import { brand } from "@/shared/constants/theme";
 import { useLocalSearchParams } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 
 const MONTHS_LONG = [
   "January",
@@ -32,7 +34,20 @@ const DAY_MS = 86400000;
 
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const appointment = PATIENT_APPOINTMENTS.find((a) => a.id === id);
+  const { data: appointment, isLoading } = usePatientAppointment(id);
+
+  if (isLoading) {
+    return (
+      <View style={styles.safe}>
+        <SubHeader title="Appointment" backTo="/(patient)/appointments" />
+        <ActivityIndicator
+          size="large"
+          color={brand.primaryDark}
+          style={{ marginTop: 48 }}
+        />
+      </View>
+    );
+  }
 
   if (!appointment) {
     return (
@@ -107,8 +122,8 @@ export default function AppointmentDetailScreen() {
               <Text style={styles.factValue}>{appointment.time}</Text>
             </View>
             <View style={styles.fact}>
-              <Text style={styles.factLabel}>Course</Text>
-              <Text style={styles.factValue}>{appointment.course ?? "—"}</Text>
+              <Text style={styles.factLabel}>Reference</Text>
+              <Text style={styles.factValue}>#{appointment.id}</Text>
             </View>
           </View>
         </Reveal>

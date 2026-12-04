@@ -1,6 +1,6 @@
 import { brand } from "@/shared/constants/theme";
-import type { AppointmentStatus } from "@/features/patient/data/mock/appointments";
-import type { RecordStatus } from "@/features/patient/data/mock/records";
+import type { AppointmentStatus } from "@/features/patient/domain/models/appointment";
+import type { RecordStatus } from "@/features/patient/domain/models/record";
 
 export interface StatusStyle {
   label: string;
@@ -25,6 +25,13 @@ export const STATUS_META: Record<RecordStatus, StatusStyle> = {
     background: "rgba(20,184,166,0.12)",
   },
 };
+
+export const normalizeRecordStatus = (
+  value?: string | null
+): RecordStatus =>
+  value === "in-progress" || value === "follow-up" || value === "completed"
+    ? value
+    : "completed";
 
 export const APPOINTMENT_STATUS_META: Record<
   AppointmentStatus,

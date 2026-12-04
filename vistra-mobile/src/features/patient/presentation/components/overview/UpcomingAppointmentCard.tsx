@@ -1,5 +1,5 @@
 import { brand } from "@/shared/constants/theme";
-import type { PatientAppointment } from "@/features/patient/data/mock/appointments";
+import type { PatientAppointment } from "@/features/patient/domain/models/appointment";
 import { overviewStyles as styles } from "@/features/patient/presentation/styles/overview.styles";
 import { daysUntil, formatDate } from "@/shared/utilities/dates";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";

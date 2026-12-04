@@ -11,23 +11,28 @@ import {
   type AppointmentSort,
   type Filter,
 } from "@/features/patient/presentation/constants/appointmentsConfig";
-import type { PatientAppointment } from "@/features/patient/data/mock/appointments";
+import type { PatientAppointment } from "@/features/patient/domain/models/appointment";
 import type { MobileAppointment } from "@/features/patient/data/api/patientService";
+import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator } from "react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { usePatientAppointments } from "@/features/patient/application/hooks/usePatientOverview";
+import {
+  useCreateAppointment,
+  usePatientAppointments,
+} from "@/features/patient/application/hooks/usePatientOverview";
 
 export default function AppointmentsScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<AppointmentSort>("soonest");
   const [sortOpen, setSortOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: "" });
 
   const { data: backendAppointments, isLoading } = usePatientAppointments();
+  const createAppointment = useCreateAppointment();
 
   const appointments: PatientAppointment[] = (backendAppointments ?? []).map(
     (a: MobileAppointment) => ({
@@ -65,9 +70,26 @@ export default function AppointmentsScreen() {
     setSortOpen(false);
   };
 
-  const handleCreate = () => {
-    setModalOpen(false);
-    setToastVisible(true);
+  const handleCreate = (draft: AppointmentDraft) => {
+    createAppointment.mutate(draft, {
+      onSuccess: () => {
+        setModalOpen(false);
+        setToast({
+          visible: true,
+          message:
+            "Appointment requested. The clinic will confirm it shortly.",
+        });
+      },
+      onError: (error) => {
+        setToast({
+          visible: true,
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not request the appointment. Please try again.",
+        });
+      },
+    });
   };
 
   return (
@@ -198,15 +220,16 @@ export default function AppointmentsScreen() {
           </View>
 
           <Toast
-            message="Appointment creation via backend coming soon."
-            visible={toastVisible}
-            onHide={() => setToastVisible(false)}
+            message={toast.message}
+            visible={toast.visible}
+            onHide={() => setToast((current) => ({ ...current, visible: false }))}
           />
         </ScrollView>
       )}
       <NewAppointmentModal
         visible={modalOpen}
         onClose={() => setModalOpen(false)}
+        isSubmitting={createAppointment.isPending}
         onSubmit={handleCreate}
       />
     </View>

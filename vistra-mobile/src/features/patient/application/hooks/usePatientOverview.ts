@@ -1,42 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   patientService,
   mapBackendAppointment,
   type MobileAppointment,
   type BackendAppointment,
   type BackendVitalSigns,
+  type DentalRecordDetail,
+  type DentalTabVisit,
+  type MedicalRecordDetail,
+  type MedicalTabVisit,
 } from "@/features/patient/data/api/patientService";
 import { mapBackendVitalSignsToVitalSigns } from "@/features/patient/data/api/vitalsService";
 import { ServiceError } from "@/core/infrastructure/serviceHelpers";
-
-function assertSuccess<T>(
-  result:
-    | { success: true; data: T }
-    | { success: false; message: string; code?: string | number }
-): T {
-  if (!result.success) {
-    throw new ServiceError(result.message, result.code);
-  }
-  return (result as { success: true; data: T }).data;
-}
-
-export function usePatientProfile() {
-  return useQuery({
-    queryKey: ["patient", "profile"],
-    queryFn: async () => {
-      const result = await patientService.getProfile();
-      const data = assertSuccess<Record<string, unknown>>(result as any);
-      return {
-        id: String(data.patient_id ?? "--"),
-        name: String(data.patient_name ?? "Patient"),
-        age: data.age as number | undefined,
-        sex: data.sex as string | undefined,
-        medicalStatus: undefined,
-        dentalStatus: undefined,
-      };
-    },
-  });
-}
+import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore";
+import { assertSuccess } from "@/features/patient/application/assertSuccess";
+import { toScheduledRange } from "@/features/patient/application/appointmentSchedule";
+import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 
 export function usePatientAppointments() {
   return useQuery({
@@ -45,6 +24,45 @@ export function usePatientAppointments() {
       const result = await patientService.getMyAppointments();
       const data = assertSuccess<BackendAppointment[]>(result as any);
       return data.map(mapBackendAppointment);
+    },
+  });
+}
+
+export function usePatientAppointment(appointmentId: string) {
+  return useQuery({
+    queryKey: ["patient", "appointment", appointmentId],
+    queryFn: async () => {
+      const result = await patientService.getAppointmentById(appointmentId);
+      return mapBackendAppointment(assertSuccess<BackendAppointment>(result as any));
+    },
+    enabled: Boolean(appointmentId),
+  });
+}
+
+export function useCreateAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (draft: AppointmentDraft) => {
+      const patientId = await getStoredUserId();
+      if (!patientId) {
+        throw new ServiceError(
+          "Patient session not found. Please sign in again."
+        );
+      }
+
+      const range = toScheduledRange(draft.dayIso, draft.time);
+      const result = await patientService.createAppointment({
+        patient_id: patientId,
+        ...range,
+        reason: draft.reason,
+        location: "Clinic",
+      });
+
+      return assertSuccess<BackendAppointment>(result as any);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient", "appointments"] });
     },
   });
 }
@@ -117,5 +135,47 @@ export function usePatientMedicalDentalSummary() {
         )
         .slice(0, 6);
     },
+  });
+}
+
+export function usePatientMedicalTab() {
+  return useQuery({
+    queryKey: ["patient", "medical-tab"],
+    queryFn: async () => {
+      const result = await patientService.getMedicalTab();
+      return assertSuccess<MedicalTabVisit[]>(result as any);
+    },
+  });
+}
+
+export function usePatientDentalTab() {
+  return useQuery({
+    queryKey: ["patient", "dental-tab"],
+    queryFn: async () => {
+      const result = await patientService.getDentalTab();
+      return assertSuccess<DentalTabVisit[]>(result as any);
+    },
+  });
+}
+
+export function usePatientMedicalRecord(medicalId: string) {
+  return useQuery({
+    queryKey: ["patient", "medical-record", medicalId],
+    queryFn: async () => {
+      const result = await patientService.getMedicalRecord(medicalId);
+      return assertSuccess<MedicalRecordDetail>(result as any);
+    },
+    enabled: Boolean(medicalId),
+  });
+}
+
+export function usePatientDentalRecord(dentalId: string) {
+  return useQuery({
+    queryKey: ["patient", "dental-record", dentalId],
+    queryFn: async () => {
+      const result = await patientService.getDentalRecord(dentalId);
+      return assertSuccess<DentalRecordDetail>(result as any);
+    },
+    enabled: Boolean(dentalId),
   });
 }

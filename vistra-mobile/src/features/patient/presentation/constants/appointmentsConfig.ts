@@ -1,4 +1,7 @@
-import type { AppointmentStatus, PatientAppointment } from "@/features/patient/data/mock/appointments";
+import type {
+  AppointmentStatus,
+  PatientAppointment,
+} from "@/features/patient/domain/models/appointment";
 
 export type Filter = "all" | Exclude<AppointmentStatus, "declined">;
 export type AppointmentSort = "soonest" | "latest" | AppointmentStatus;

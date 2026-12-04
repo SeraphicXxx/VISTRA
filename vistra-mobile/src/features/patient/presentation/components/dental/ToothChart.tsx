@@ -1,5 +1,8 @@
 import { brand } from "@/shared/constants/theme";
-import type { ToothCondition, ToothRecord } from "@/features/patient/data/mock/dentalChart";
+import type {
+  ToothCondition,
+  ToothRecord,
+} from "@/features/patient/domain/models/dental";
 import { toothChartStyles as styles } from "@/features/patient/presentation/styles/toothChart.styles";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";

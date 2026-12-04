@@ -177,6 +177,18 @@ export const profileStyles = StyleSheet.create({
     fontSize: 16,
     color: brand.textPrimary,
   },
+  retryButton: {
+    marginTop: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: brand.primary,
+  },
+  retryText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: "#ffffff",
+  },
   comingSoonSubtitle: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,

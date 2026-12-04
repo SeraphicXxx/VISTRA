@@ -12,7 +12,7 @@ import {
   type Filter,
   type Sort,
 } from "@/features/patient/presentation/constants/recordsConfig";
-import type { PatientRecord } from "@/features/patient/data/mock/records";
+import type { PatientRecord } from "@/features/patient/domain/models/record";
 import { recordsStyles as styles } from "@/features/patient/presentation/styles/records.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator } from "react-native";

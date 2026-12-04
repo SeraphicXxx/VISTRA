@@ -1,6 +1,6 @@
 import { NewAppointmentForm } from "@/features/patient/presentation/components/appointments/NewAppointmentForm";
 import { brand } from "@/shared/constants/theme";
-import type { PatientAppointment } from "@/features/patient/data/mock/appointments";
+import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, ScrollView, View } from "react-native";
@@ -8,10 +8,16 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 interface NewAppointmentModalProps {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (appointment: PatientAppointment) => void;
+  isSubmitting?: boolean;
+  onSubmit: (draft: AppointmentDraft) => void;
 }
 
-export function NewAppointmentModal({ visible, onClose, onSubmit }: NewAppointmentModalProps) {
+export function NewAppointmentModal({
+  visible,
+  onClose,
+  isSubmitting,
+  onSubmit,
+}: NewAppointmentModalProps) {
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -30,7 +36,10 @@ export function NewAppointmentModal({ visible, onClose, onSubmit }: NewAppointme
             contentContainerStyle={styles.sheetContent}
             showsVerticalScrollIndicator={false}
           >
-            <NewAppointmentForm onSubmit={onSubmit} />
+            <NewAppointmentForm
+              onSubmit={onSubmit}
+              isSubmitting={isSubmitting}
+            />
           </ScrollView>
         </View>
       </View>

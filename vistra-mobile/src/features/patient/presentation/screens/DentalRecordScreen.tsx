@@ -7,21 +7,31 @@ import {
 } from "@/features/patient/presentation/components/dental/ToothChart";
 import { SubHeader } from "@/features/patient/presentation/components/navigation/SubHeader";
 import { brand } from "@/shared/constants/theme";
-import { DENTAL_CHART, type ToothCondition } from "@/features/patient/data/mock/dentalChart";
-import { DENTAL_EXAMINATION } from "@/features/patient/data/mock/dentalExamination";
-import { PATIENT_RECORDS, type RecordStatus } from "@/features/patient/data/mock/records";
+import {
+  TOOTH_CONDITIONS,
+  type ToothCondition,
+  type ToothRecord,
+} from "@/features/patient/domain/models/dental";
+import { normalizeRecordStatus } from "@/features/patient/presentation/constants/status";
 import { dentalRecordStyles as styles } from "@/features/patient/presentation/styles/dentalRecord.styles";
+import { usePatientDentalRecord } from "@/features/patient/application/hooks/usePatientOverview";
 import { formatDate } from "@/shared/utilities/dates";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 
-const STATUS_META: Record<RecordStatus, { label: string; color: string; background: string }> = {
+const STATUS_META = {
   "in-progress": { label: "In progress", color: "#d97706", background: "#fef3c7" },
   "follow-up": { label: "Follow-up", color: brand.textSecondary, background: brand.border },
   completed: { label: "Completed", color: brand.primaryDark, background: "rgba(20,184,166,0.12)" },
-};
+} as const;
 
 const SHORT_LABEL: Record<ToothCondition, string> = {
   sound: "Sound",
@@ -52,14 +62,8 @@ const getToothName = (number: number) => {
   return position ? `${quadrant} ${position}` : quadrant;
 };
 
-const initialsOf = (name: string) =>
-  name
-    .replace(/^Dr\.\s*/, "")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+const isToothCondition = (value: string): value is ToothCondition =>
+  TOOTH_CONDITIONS.includes(value as ToothCondition);
 
 function SpecRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
@@ -72,10 +76,17 @@ function SpecRow({ label, value, last }: { label: string; value: string; last?: 
 
 export default function DentalRecordScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: record, isLoading, error, refetch } = usePatientDentalRecord(id);
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
 
-  const record = PATIENT_RECORDS.find((r) => r.id === id && r.kind === "dental");
-  const visit = DENTAL_CHART.visits.find((v) => v.id === id);
+  if (isLoading) {
+    return (
+      <View style={styles.safe}>
+        <SubHeader title="Dental Record" backTo="/(patient)/records" />
+        <ActivityIndicator size="large" color={brand.primaryDark} style={{ marginTop: 48 }} />
+      </View>
+    );
+  }
 
   if (!record) {
     return (
@@ -83,26 +94,41 @@ export default function DentalRecordScreen() {
         <SubHeader title="Dental Record" backTo="/(patient)/records" />
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>No record found</Text>
-          <Text style={styles.emptyText}>This record may have been removed.</Text>
+          <Text style={styles.emptyText}>
+            {error?.message ?? "This record may have been removed."}
+          </Text>
+          {error ? (
+            <Pressable onPress={() => refetch()} style={styles.examEdit}>
+              <Text style={styles.examSubtitle}>Try again</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     );
   }
 
-  const chart = DENTAL_CHART;
-  const status = STATUS_META[record.status];
+  const teeth: Partial<Record<number, ToothRecord>> = {};
+  for (const tooth of record.tooth_records ?? []) {
+    teeth[tooth.tooth_number] = {
+      dentition: tooth.dentition ?? "permanent",
+      condition: isToothCondition(tooth.condition) ? tooth.condition : "sound",
+      notes: tooth.notes ?? null,
+    };
+  }
+
+  const status = STATUS_META[normalizeRecordStatus(record.status)];
 
   const countOf = (condition: ToothCondition) =>
-    Object.values(chart.teeth).filter((tooth) => tooth?.condition === condition).length;
+    Object.values(teeth).filter((tooth) => tooth?.condition === condition).length;
 
   const examFields = [
-    { label: "Flosses regularly", value: DENTAL_EXAMINATION.flossesRegularly },
-    { label: "Brushing frequency", value: DENTAL_EXAMINATION.brushingFrequency },
-    { label: "Calculus", value: DENTAL_EXAMINATION.calculus },
-    { label: "Medication", value: DENTAL_EXAMINATION.medication },
+    { label: "Flosses regularly", value: record.floss || "—" },
+    { label: "Brushing frequency", value: record.brush_frequency || "—" },
+    { label: "Calculus", value: record.calculus || "—" },
+    { label: "Medication", value: record.medication || "—" },
   ];
 
-  const toothRecord = selectedTooth ? chart.teeth[selectedTooth] : undefined;
+  const toothRecord = selectedTooth ? teeth[selectedTooth] : undefined;
   const toothLook = CONDITION_STYLE[toothRecord?.condition ?? "sound"];
   const isUpper = selectedTooth ? UPPER_TEETH.includes(selectedTooth) : false;
   const dentitionLabel = !toothRecord
@@ -124,15 +150,23 @@ export default function DentalRecordScreen() {
             <View style={styles.eyebrowRow}>
               <Text style={styles.eyebrow}>DENTAL RECORD</Text>
             </View>
-            <Text style={styles.pageTitle}>{record.title}</Text>
+            <Text style={styles.pageTitle}>{record.notes || "Dental record"}</Text>
 
             <View style={styles.doctorRow}>
               <View style={styles.doctorAvatar}>
-                <Text style={styles.doctorAvatarText}>{initialsOf(record.doctor)}</Text>
+                <Text style={styles.doctorAvatarText}>
+                  {record.patient_name
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join("")
+                    .toUpperCase()}
+                </Text>
               </View>
               <View style={styles.doctorBody}>
-                <Text style={styles.doctorName}>{record.doctor}</Text>
-                <Text style={styles.metaText}>{formatDate(record.date)}</Text>
+                <Text style={styles.doctorName}>{record.patient_name}</Text>
+                <Text style={styles.metaText}>{formatDate(record.dental_visit_date)}</Text>
               </View>
               <View style={[styles.statusPill, { backgroundColor: status.background }]}>
                 <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
@@ -148,11 +182,10 @@ export default function DentalRecordScreen() {
                 <Ionicons name="clipboard-outline" size={18} color={brand.primaryDark} />
               </View>
               <View style={styles.examHeading}>
-                <Text style={styles.examTitle}>{visit?.treatment ?? "Treatment"}</Text>
-                <Text style={styles.examSubtitle}>Last visit: {formatDate(record.date)}</Text>
-              </View>
-              <View style={styles.examEdit}>
-                <Ionicons name="create-outline" size={16} color={brand.textSecondary} />
+                <Text style={styles.examTitle}>Dental examination</Text>
+                <Text style={styles.examSubtitle}>
+                  Visit: {formatDate(record.dental_visit_date)}
+                </Text>
               </View>
             </View>
 
@@ -178,9 +211,11 @@ export default function DentalRecordScreen() {
 
             <View style={styles.chartCard}>
               <ToothChart
-                records={chart.teeth}
+                records={teeth}
                 selected={selectedTooth}
-                onSelect={(number) => setSelectedTooth(number === selectedTooth ? null : number)}
+                onSelect={(number) =>
+                  setSelectedTooth(number === selectedTooth ? null : number)
+                }
               />
             </View>
 

@@ -13,8 +13,8 @@ import {
   usePatientAppointments,
   usePatientLatestVitalSigns,
   usePatientMedicalDentalSummary,
-  usePatientProfile,
 } from "@/features/patient/application/hooks/usePatientOverview";
+import { usePatientProfile } from "@/features/patient/application/hooks/usePatientProfile";
 import { useMemo } from "react";
 
 const FULL_WIDTH = { alignSelf: "stretch" as const };
@@ -37,9 +37,9 @@ export default function OverviewScreen() {
 
     return {
       name: profile.data?.name ?? "Patient",
-      studentId: profile.data?.id ?? "--",
+      studentId: profile.data?.patient_id ?? "--",
       age: profile.data?.age,
-      medicalStatus: profile.data?.medicalStatus,
+      medicalStatus: undefined,
       upcomingAppointment: upcoming,
       recentVisits: medicalDental.data ?? [],
       visitCount: appointments.data ? appointments.data.length : 0,

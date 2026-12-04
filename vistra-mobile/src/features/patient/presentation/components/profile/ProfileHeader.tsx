@@ -1,5 +1,5 @@
 import { CLASSIFICATION_LABEL, ID_LABELS } from "@/features/patient/presentation/constants/profile";
-import type { PersonalInfo } from "@/features/patient/data/mock/profile";
+import type { PersonalInfo } from "@/features/patient/domain/models/profile";
 import { profileStyles as styles } from "@/features/patient/presentation/styles/profile.styles";
 import { Text, View } from "react-native";
 

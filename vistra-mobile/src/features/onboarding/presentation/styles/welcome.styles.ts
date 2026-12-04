@@ -86,15 +86,13 @@ export const welcomeStyles = StyleSheet.create({
   },
   buttonWrap: {
     position: "absolute",
-    top: 0,
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: 24,
+    paddingHorizontal: 24,
+    alignItems: "flex-end",
   },
   button: {
-    position: "absolute",
-    right: 24,
-    bottom: 24,
     minWidth: 140,
     height: 52,
     alignItems: "center",

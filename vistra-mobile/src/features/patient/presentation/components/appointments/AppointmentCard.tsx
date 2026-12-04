@@ -1,5 +1,5 @@
 import { APPOINTMENT_STATUS_META } from "@/features/patient/presentation/constants/status";
-import type { PatientAppointment } from "@/features/patient/data/mock/appointments";
+import type { PatientAppointment } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";

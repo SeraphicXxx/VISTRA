@@ -3,8 +3,8 @@ import {
   APPOINTMENT_TYPES,
   BOOKING_DAYS,
   TIME_SLOTS,
-  type PatientAppointment,
-} from "@/features/patient/data/mock/appointments";
+} from "@/features/patient/presentation/constants/booking";
+import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -12,10 +12,14 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 interface NewAppointmentFormProps {
-  onSubmit: (appointment: PatientAppointment) => void;
+  onSubmit: (draft: AppointmentDraft) => void;
+  isSubmitting?: boolean;
 }
 
-export function NewAppointmentForm({ onSubmit }: NewAppointmentFormProps) {
+export function NewAppointmentForm({
+  onSubmit,
+  isSubmitting = false,
+}: NewAppointmentFormProps) {
   const [type, setType] = useState<string | null>(null);
   const [dayIndex, setDayIndex] = useState(0);
   const [time, setTime] = useState<string | null>(null);
@@ -27,12 +31,9 @@ export function NewAppointmentForm({ onSubmit }: NewAppointmentFormProps) {
     if (!type || !time) return;
 
     onSubmit({
-      id: `apt-${Date.now()}`,
       type,
-      doctor: "Next available doctor",
-      date: BOOKING_DAYS[dayIndex],
+      dayIso: BOOKING_DAYS[dayIndex],
       time,
-      status: "pending",
       reason: reason.trim() || undefined,
     });
 
@@ -128,10 +129,15 @@ export function NewAppointmentForm({ onSubmit }: NewAppointmentFormProps) {
 
       <Pressable
         onPress={handleSubmit}
-        disabled={!canSubmit}
-        style={[styles.submitButton, !canSubmit && styles.submitDisabled]}
+        disabled={!canSubmit || isSubmitting}
+        style={[
+          styles.submitButton,
+          (!canSubmit || isSubmitting) && styles.submitDisabled,
+        ]}
       >
-        <Text style={styles.submitText}>Request appointment</Text>
+        <Text style={styles.submitText}>
+          {isSubmitting ? "Requesting…" : "Request appointment"}
+        </Text>
       </Pressable>
     </View>
   );

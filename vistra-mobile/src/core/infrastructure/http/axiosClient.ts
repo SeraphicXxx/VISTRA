@@ -20,8 +20,6 @@ import {
     type FastAPIErrorResponse,
 } from "@/core/infrastructure/serviceHelpers";
 
-const API_URL = getApiUrl();
-
 let refreshPromise: Promise<string> | null = null;
 
 const refreshAccessToken = async (): Promise<string> => {
@@ -30,6 +28,7 @@ const refreshAccessToken = async (): Promise<string> => {
     }
 
     refreshPromise = (async () => {
+        const apiUrl = getApiUrl();
         const refreshToken = await getStoredRefreshToken();
 
         if (!refreshToken) {
@@ -38,7 +37,7 @@ const refreshAccessToken = async (): Promise<string> => {
 
         try {
             const response = await axios.post(
-                `${API_URL}${API_ENDPOINTS.auth.refresh_token}`,
+                `${apiUrl}${API_ENDPOINTS.auth.refresh_token}`,
                 {
                     refresh_token: refreshToken,
                 }
@@ -67,7 +66,6 @@ const refreshAccessToken = async (): Promise<string> => {
 // ---------------------------------------------------------------------------
 
 const axiosClient: AxiosInstance = axios.create({
-    baseURL: API_URL,
     headers: {
         "Content-Type": "application/json",
     },
@@ -76,6 +74,10 @@ const axiosClient: AxiosInstance = axios.create({
 
 axiosClient.interceptors.request.use(
     async (config) => {
+        // Resolved lazily so a missing EXPO_PUBLIC_API_URL shows the
+        // configuration screen instead of crashing at module import.
+        config.baseURL = config.baseURL || getApiUrl();
+
         const accessToken = await getStoredAccessToken();
 
         if (accessToken) {

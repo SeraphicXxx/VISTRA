@@ -1,5 +1,5 @@
 import { FieldGrid, InfoCard, InfoField, formatOptionalDate } from "@/features/patient/presentation/components/profile/ProfileShared";
-import type { PersonalInfo } from "@/features/patient/data/mock/profile";
+import type { PersonalInfo } from "@/features/patient/domain/models/profile";
 import { profileStyles as styles } from "@/features/patient/presentation/styles/profile.styles";
 import { View } from "react-native";
 
