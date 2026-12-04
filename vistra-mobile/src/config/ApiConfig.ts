@@ -36,6 +36,8 @@ export const API_ENDPOINTS = {
         refresh_token: `${API_V1}/auth/refresh/`,
         logout: `${API_V1}/auth/logout/`,
     },
+    // [PLANNED] Staff endpoints are defined on the backend but not yet
+    // consumed by the mobile patient app. Kept for future staff features.
     staff: {
         create_staff: `${API_V1}/staff/`,
         get_all_staff: `${API_V1}/staff/`,
@@ -44,6 +46,8 @@ export const API_ENDPOINTS = {
         update_staff_access: (staffId: string) => `${API_V1}/staff/${staffId}/access`,
     },
     patient: {
+        // [CONSUMED] get_my_profile, get_medical_dental_summary
+        // [PLANNED] remaining patient endpoints not yet wired to mobile UI
         get_patients: `${API_V1}/patients/`,
         create_patient: `${API_V1}/patients/`,
         get_all_patient_profile: `${API_V1}/patients/profiles/`,
@@ -64,6 +68,8 @@ export const API_ENDPOINTS = {
             `${API_V1}/vital-signs/patient/${patientId}/latest`,
     },
     appointment: {
+        // [CONSUMED] get_appointment_me
+        // [PLANNED] remaining appointment endpoints not yet wired to mobile UI
         create_appointment: `${API_V1}/appointments/`,
         get_appointment: `${API_V1}/appointments/`,
         get_appointment_me: `${API_V1}/appointments/me/`,
@@ -78,6 +84,7 @@ export const API_ENDPOINTS = {
         delete_appointment: (appointment_id: number) =>
             `${API_V1}/appointments/${appointment_id}/`,
     },
+    // [PLANNED] Dental endpoints not yet consumed by mobile patient app.
     dental: {
         create_dental_visit: `${API_V1}/dental/`,
         get_dental_visit: `${API_V1}/dental/`,
@@ -88,6 +95,7 @@ export const API_ENDPOINTS = {
         delete_dental_visit: (dental_visit_id: number) =>
             `${API_V1}/dental/${dental_visit_id}/`,
     },
+    // [PLANNED] Medical endpoints not yet consumed by mobile patient app.
     medical: {
         create_medical_visit: `${API_V1}/medical/`,
         get_medical_visit: `${API_V1}/medical/`,
@@ -98,6 +106,7 @@ export const API_ENDPOINTS = {
         delete_medical_visit: (medical_visit_id: number) =>
             `${API_V1}/medical/${medical_visit_id}/`,
     },
+    // [PLANNED] Overview stats endpoint not yet consumed by mobile app.
     overview: {
         get_stats: `${API_V1}/overview/stats/`,
     },

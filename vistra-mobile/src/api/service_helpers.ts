@@ -132,6 +132,13 @@ export function normalizeError(error: unknown) {
             return fail(data?.detail || "Conflict", 409);
         }
 
+        if (status === 429) {
+            return fail(
+                "Too many requests. Please wait before trying again.",
+                429
+            );
+        }
+
         if (status && status >= 500) {
             return fail("Internal server error", status);
         }

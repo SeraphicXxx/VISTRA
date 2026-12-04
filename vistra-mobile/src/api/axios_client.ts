@@ -15,6 +15,7 @@ const TOKEN_KEYS = {
     ACCESS_TOKEN: "access_token",
     REFRESH_TOKEN: "refresh_token",
     USER_ID: "user_id",
+    ROLE: "role",
 } as const;
 
 const secureStore = {
@@ -39,6 +40,7 @@ const secureStore = {
             SecureStore.deleteItemAsync(TOKEN_KEYS.ACCESS_TOKEN),
             SecureStore.deleteItemAsync(TOKEN_KEYS.REFRESH_TOKEN),
             SecureStore.deleteItemAsync(TOKEN_KEYS.USER_ID),
+            SecureStore.deleteItemAsync(TOKEN_KEYS.ROLE),
         ]);
     },
 };
@@ -68,6 +70,14 @@ export const setUserId = async (userId: string): Promise<void> => {
 
 export const getStoredUserId = async (): Promise<string | null> => {
     return secureStore.get(TOKEN_KEYS.USER_ID);
+};
+
+export const setStoredRole = async (role: string): Promise<void> => {
+    await secureStore.set(TOKEN_KEYS.ROLE, role);
+};
+
+export const getStoredRole = async (): Promise<string | null> => {
+    return secureStore.get(TOKEN_KEYS.ROLE);
 };
 
 let API_URL: string;
@@ -132,6 +142,7 @@ const axiosClient: AxiosInstance = axios.create({
     headers: {
         "Content-Type": "application/json",
     },
+    timeout: 10000,
 });
 
 axiosClient.interceptors.request.use(
@@ -225,6 +236,14 @@ axiosClient.interceptors.response.use(
         if (error.response?.status === 409) {
             const data = error.response.data as { detail: string };
             throw new FastAPIConflictError(data.detail || "Conflict");
+        }
+
+        if (error.response?.status === 429) {
+            const retryAfter = error.response.headers?.["retry-after"];
+            const message = retryAfter
+                ? `Too many requests. Please wait ${retryAfter}s before trying again.`
+                : "Too many requests. Please try again later.";
+            throw new Error(message);
         }
 
         throw error;

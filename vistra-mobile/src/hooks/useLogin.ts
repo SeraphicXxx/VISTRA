@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { authService, type LoginResponse } from "@/api/services/auth.service";
-import { setTokens, setUserId } from "@/api/axios_client";
+import { setTokens, setUserId, setStoredRole } from "@/api/axios_client";
 import { ServiceError } from "@/api/service_helpers";
 
 export function useLogin() {
@@ -22,6 +22,11 @@ export function useLogin() {
       // Store patient_id (user_id) for fetching patient-scoped data.
       if (data.user?.user_id) {
         await setUserId(data.user.user_id);
+      }
+
+      // Store role for role-based navigation.
+      if (data.user?.role) {
+        await setStoredRole(data.user.role);
       }
 
       return data;
