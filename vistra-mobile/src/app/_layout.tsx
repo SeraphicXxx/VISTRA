@@ -13,6 +13,7 @@ import { Inter_400Regular, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono";
 import { Poppins_600SemiBold } from "@expo-google-fonts/poppins";
 import { useFonts } from "expo-font";
+import { Linking } from "react-native";
 import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
@@ -36,6 +37,7 @@ export default function RootLayout() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
   useEffect(() => {
     if (fontsLoaded) {
@@ -67,6 +69,51 @@ export default function RootLayout() {
       mounted = false;
     };
   }, []);
+
+  // Handle deep links: vistra://login, vistra://record/:id, etc.
+  useEffect(() => {
+    const handleIncomingUrl = (url: string) => {
+      const route = url.replace("vistra://", "/");
+
+      // Map deep link paths to Expo Router routes
+      const routeMap: Record<string, string> = {
+        "/login": "/login",
+        "/overview": "/(patient)/overview",
+        "/appointments": "/(patient)/appointments",
+        "/records": "/(patient)/records",
+        "/profile": "/(patient)/profile",
+      };
+
+      const target = routeMap[route];
+      if (target) {
+        void (router as any).replace(target);
+      } else if (route.startsWith("/record/")) {
+        const id = route.split("/").pop();
+        if (id) void (router as any).replace(`/record/${id}`);
+      } else if (route.startsWith("/appointment/")) {
+        const id = route.split("/").pop();
+        if (id) void (router as any).replace(`/appointment/${id}`);
+      } else {
+        void (router as any).replace("/login");
+      }
+    };
+
+    const subscription = Linking.addEventListener("url", (event) => {
+      handleIncomingUrl(event.url);
+    });
+
+    // Handle app opened from deep link (cold start)
+    Linking.getInitialURL().then((url) => {
+      if (url && !deepLinkHandled) {
+        handleIncomingUrl(url);
+        setDeepLinkHandled(true);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [deepLinkHandled]);
 
   useEffect(() => {
     if (!authChecked) return;
