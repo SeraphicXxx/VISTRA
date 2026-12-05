@@ -37,13 +37,19 @@
       ],
       "expo-font",
       "expo-secure-store",
-      ["expo-camera", { "cameraPermission": "Allow VISTRA to use the camera to scan vital records from the kiosk." }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow VISTRA to use the camera to scan vital records from the kiosk."
+        }
+      ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Allow VISTRA to access your photos so you can set a profile picture."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

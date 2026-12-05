@@ -3,10 +3,23 @@ import { SubHeader } from "@/features/patient/presentation/components/navigation
 import { APPOINTMENT_STATUS_META } from "@/features/patient/presentation/constants/status";
 import type { AppointmentStatus } from "@/features/patient/domain/models/appointment";
 import { usePatientAppointment } from "@/features/patient/application/hooks/usePatientOverview";
+import {
+  useAppointmentAttachments,
+  useDownloadAttachment,
+} from "@/features/patient/application/hooks/useAppointmentAttachments";
+import type { AttachmentRecord } from "@/features/patient/data/api/attachmentService";
 import { appointmentDetailStyles as styles } from "@/features/patient/presentation/styles/appointmentDetail.styles";
 import { brand } from "@/shared/constants/theme";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 
 const MONTHS_LONG = [
   "January",
@@ -32,9 +45,27 @@ const STEP_INDEX: Record<AppointmentStatus, number> = {
 
 const DAY_MS = 86400000;
 
+const formatFileSize = (bytes: number): string =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: appointment, isLoading } = usePatientAppointment(id);
+  const attachments = useAppointmentAttachments(id);
+  const download = useDownloadAttachment();
+
+  const openAttachment = (file: AttachmentRecord) => {
+    download.mutate(file, {
+      onError: (error) => {
+        Alert.alert(
+          "Could not open file",
+          error instanceof Error ? error.message : "Please try again."
+        );
+      },
+    });
+  };
 
   if (isLoading) {
     return (
@@ -179,6 +210,76 @@ export default function AppointmentDetailScreen() {
                 {appointment.reason ?? "No notes provided."}
               </Text>
             </View>
+          </View>
+        </Reveal>
+
+        <Reveal delay={400} distance={14}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Attachments</Text>
+
+            {attachments.isLoading ? (
+              <ActivityIndicator color={brand.primaryDark} />
+            ) : attachments.error ? (
+              attachments.isFetching ? (
+                <ActivityIndicator color={brand.primaryDark} />
+              ) : (
+                <Pressable
+                  onPress={() => attachments.refetch()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading attachments"
+                >
+                  <Text style={styles.attachEmpty}>
+                    Could not load attachments. Tap to retry.
+                  </Text>
+                </Pressable>
+              )
+            ) : attachments.data && attachments.data.length > 0 ? (
+              attachments.data.map((file) => {
+                const busy = download.isPending && download.variables?.id === file.id;
+
+                return (
+                  <Pressable
+                    key={file.id}
+                    onPress={() => openAttachment(file)}
+                    disabled={busy}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${file.file_name}`}
+                    style={styles.attachRow}
+                  >
+                    <Ionicons
+                      name={
+                        file.mime_type === "application/pdf"
+                          ? "document-text"
+                          : "image"
+                      }
+                      size={18}
+                      color={brand.primaryDark}
+                    />
+                    <View style={styles.attachBody}>
+                      <Text style={styles.attachName} numberOfLines={2}>
+                        {file.file_name}
+                      </Text>
+                      <Text style={styles.attachMeta}>
+                        {formatFileSize(file.file_size)}
+                      </Text>
+                    </View>
+                    {busy ? (
+                      <ActivityIndicator size="small" color={brand.primary} />
+                    ) : (
+                      <Ionicons
+                        name="download-outline"
+                        size={18}
+                        color={brand.textMuted}
+                      />
+                    )}
+                  </Pressable>
+                );
+              })
+            ) : (
+              <Text style={styles.attachEmpty}>
+                No attachments were uploaded for this appointment.
+              </Text>
+            )}
           </View>
         </Reveal>
       </ScrollView>

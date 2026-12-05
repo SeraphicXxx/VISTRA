@@ -198,6 +198,37 @@ export const appointmentDetailStyles = StyleSheet.create({
     lineHeight: 21,
     color: brand.textPrimary,
   },
+  attachRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: "#ffffff",
+  },
+  attachBody: {
+    flex: 1,
+    gap: 2,
+  },
+  attachName: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: brand.textPrimary,
+  },
+  attachMeta: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: brand.textMuted,
+  },
+  attachEmpty: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    lineHeight: 19,
+    color: brand.textMuted,
+  },
   emptyCard: {
     margin: 16,
     padding: 20,

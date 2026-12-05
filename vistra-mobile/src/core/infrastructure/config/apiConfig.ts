@@ -116,6 +116,8 @@ export const API_ENDPOINTS = {
     attachment: {
         patient_upload: `${API_V1}/attachments/patient/upload`,
         get_my: `${API_V1}/attachments/patient/me`,
+        download: (attachmentId: string) =>
+            `${API_V1}/attachments/patient/download/${attachmentId}`,
     },
     profilePicture: {
         upload: `${API_V1}/profile-picture/upload`,
