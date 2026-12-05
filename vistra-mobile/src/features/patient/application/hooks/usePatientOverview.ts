@@ -15,6 +15,7 @@ import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore";
 import { assertSuccess } from "@/features/patient/application/assertSuccess";
 import { toScheduledRange } from "@/features/patient/application/appointmentSchedule";
+import { attachmentService } from "@/features/patient/data/api/attachmentService";
 import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 
 export function usePatientAppointments() {
@@ -59,7 +60,20 @@ export function useCreateAppointment() {
         location: "Clinic",
       });
 
-      return assertSuccess<BackendAppointment>(result as any);
+      const appointment = assertSuccess<BackendAppointment>(result as any);
+
+      // Attachments need the appointment id, so they follow the create.
+      // A failed upload must not lose the appointment that was just booked.
+      const failedAttachments: string[] = [];
+      for (const file of draft.attachments ?? []) {
+        const uploadResult = await attachmentService.uploadAppointmentAttachment({
+          ...file,
+          appointmentId: appointment.id,
+        });
+        if (!uploadResult.success) failedAttachments.push(file.name);
+      }
+
+      return { appointment, failedAttachments };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["patient", "appointments"] });

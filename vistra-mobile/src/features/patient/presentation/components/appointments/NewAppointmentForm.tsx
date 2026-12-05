@@ -2,12 +2,20 @@ import { brand } from "@/shared/constants/theme";
 import {
   APPOINTMENT_TYPES,
   BOOKING_DAYS,
+  FIT_TO_WORK_TYPE,
   TIME_SLOTS,
 } from "@/features/patient/presentation/constants/booking";
-import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
+import {
+  MAX_ATTACHMENT_BYTES,
+  type AppointmentAttachmentDraft,
+  type AppointmentDraft,
+} from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
+import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -24,8 +32,77 @@ export function NewAppointmentForm({
   const [dayIndex, setDayIndex] = useState(0);
   const [time, setTime] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [attachments, setAttachments] = useState<AppointmentAttachmentDraft[]>([]);
 
   const canSubmit = Boolean(type && time);
+  const isFitToWork = type === FIT_TO_WORK_TYPE;
+
+  const addAttachments = (files: AppointmentAttachmentDraft[]) => {
+    const tooLarge = files.filter(
+      (file) => file.size !== undefined && file.size > MAX_ATTACHMENT_BYTES
+    );
+
+    setAttachments((prev) => [
+      ...prev,
+      ...files.filter(
+        (file) => file.size === undefined || file.size <= MAX_ATTACHMENT_BYTES
+      ),
+    ]);
+
+    if (tooLarge.length > 0) {
+      Alert.alert("File too large", "Attachments must be 10 MB or smaller.");
+    }
+  };
+
+  const pickImages = async () => {
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        quality: 0.7,
+      });
+
+      if (picked.canceled) return;
+
+      addAttachments(
+        picked.assets.map((asset, index) => ({
+          uri: asset.uri,
+          name: asset.fileName ?? `photo-${Date.now()}-${index}.jpg`,
+          mimeType: asset.mimeType ?? "image/jpeg",
+          size: asset.fileSize,
+        }))
+      );
+    } catch {
+      Alert.alert("Could not open photos", "Please try again.");
+    }
+  };
+
+  const pickPdf = async () => {
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        multiple: true,
+        copyToCacheDirectory: true,
+      });
+
+      if (picked.canceled) return;
+
+      addAttachments(
+        picked.assets.map((asset) => ({
+          uri: asset.uri,
+          name: asset.name,
+          mimeType: asset.mimeType ?? "application/pdf",
+          size: asset.size,
+        }))
+      );
+    } catch {
+      Alert.alert("Could not open files", "Please try again.");
+    }
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = () => {
     if (!type || !time) return;
@@ -35,12 +112,14 @@ export function NewAppointmentForm({
       dayIso: BOOKING_DAYS[dayIndex],
       time,
       reason: reason.trim() || undefined,
+      attachments: isFitToWork && attachments.length ? attachments : undefined,
     });
 
     setType(null);
     setTime(null);
     setReason("");
     setDayIndex(0);
+    setAttachments([]);
   };
 
   return (
@@ -55,7 +134,10 @@ export function NewAppointmentForm({
             return (
               <Pressable
                 key={item}
-                onPress={() => setType(item)}
+                onPress={() => {
+                  setType(item);
+                  if (item !== FIT_TO_WORK_TYPE) setAttachments([]);
+                }}
                 style={[styles.chip, active && styles.chipActive]}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
@@ -126,6 +208,52 @@ export function NewAppointmentForm({
           style={styles.reasonInput}
         />
       </View>
+
+      {isFitToWork && (
+        <View style={styles.formSection}>
+          <Text style={styles.formLabel}>Attachments (optional)</Text>
+          <Text style={styles.attachHint}>
+            Add supporting documents for your certificate (images or PDF, up to
+            10 MB each).
+          </Text>
+
+          <View style={styles.attachActions}>
+            <Pressable onPress={pickImages} style={styles.attachButton}>
+              <Ionicons name="image-outline" size={16} color={brand.primaryDark} />
+              <Text style={styles.attachButtonText}>Photo</Text>
+            </Pressable>
+            <Pressable onPress={pickPdf} style={styles.attachButton}>
+              <Ionicons
+                name="document-text-outline"
+                size={16}
+                color={brand.primaryDark}
+              />
+              <Text style={styles.attachButtonText}>PDF</Text>
+            </Pressable>
+          </View>
+
+          {attachments.map((file, index) => (
+            <View key={`${file.uri}-${index}`} style={styles.attachRow}>
+              <Ionicons
+                name={file.mimeType === "application/pdf" ? "document-text" : "image"}
+                size={16}
+                color={brand.primaryDark}
+              />
+              <Text style={styles.attachName} numberOfLines={1}>
+                {file.name}
+              </Text>
+              <Pressable
+                onPress={() => removeAttachment(index)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${file.name}`}
+              >
+                <Ionicons name="close" size={16} color={brand.textMuted} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
 
       <Pressable
         onPress={handleSubmit}

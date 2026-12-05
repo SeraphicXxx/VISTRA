@@ -113,6 +113,10 @@ export const API_ENDPOINTS = {
         delete_medical_visit: (medical_visit_id: number) =>
             `${API_V1}/medical/${medical_visit_id}/`,
     },
+    attachment: {
+        patient_upload: `${API_V1}/attachments/patient/upload`,
+        get_my: `${API_V1}/attachments/patient/me`,
+    },
     profilePicture: {
         upload: `${API_V1}/profile-picture/upload`,
         get_me: `${API_V1}/profile-picture/me`,

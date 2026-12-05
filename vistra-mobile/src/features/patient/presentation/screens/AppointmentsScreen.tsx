@@ -72,12 +72,14 @@ export default function AppointmentsScreen() {
 
   const handleCreate = (draft: AppointmentDraft) => {
     createAppointment.mutate(draft, {
-      onSuccess: () => {
+      onSuccess: ({ failedAttachments }) => {
         setModalOpen(false);
         setToast({
           visible: true,
           message:
-            "Appointment requested. The clinic will confirm it shortly.",
+            failedAttachments.length > 0
+              ? `Appointment requested, but these files could not be attached: ${failedAttachments.join(", ")}.`
+              : "Appointment requested. The clinic will confirm it shortly.",
         });
       },
       onError: (error) => {

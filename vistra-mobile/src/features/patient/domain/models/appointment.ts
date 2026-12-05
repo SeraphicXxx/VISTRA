@@ -15,6 +15,20 @@ export interface PatientAppointment {
   reason?: string;
 }
 
+/** Backend cap on patient attachment size. */
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+/**
+ * A file chosen on the booking form. Uploaded to the attachment endpoint
+ * after the appointment exists, so it can be linked by appointment id.
+ */
+export interface AppointmentAttachmentDraft {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size?: number;
+}
+
 /**
  * Values collected by the booking form, before they are converted into
  * the backend's scheduled_start / scheduled_end contract.
@@ -24,4 +38,5 @@ export interface AppointmentDraft {
   dayIso: string;
   time: string;
   reason?: string;
+  attachments?: AppointmentAttachmentDraft[];
 }

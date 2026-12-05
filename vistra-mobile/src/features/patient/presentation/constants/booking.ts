@@ -4,11 +4,14 @@ const daysFromNow = (days: number) => {
   return d.toISOString();
 };
 
+export const FIT_TO_WORK_TYPE = "Fit to Work Certificate";
+
 export const APPOINTMENT_TYPES = [
   "Medical check-up",
   "Dental cleaning",
   "Dental consultation",
   "Follow-up visit",
+  FIT_TO_WORK_TYPE,
 ];
 
 export const TIME_SLOTS = [
