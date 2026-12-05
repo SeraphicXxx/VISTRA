@@ -7,6 +7,7 @@ import {
   mapVistraVitalsToVitalSigns,
   parseVitalsQr,
 } from "@/features/patient/data/api/vitalsService";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 
 const TAB_FADE_MS = 320;
 const TAB_SHIFT = 12;
@@ -31,7 +32,7 @@ export default function PatientTabsLayout() {
       const payload = JSON.parse(value);
       const vitalSigns = mapVistraVitalsToVitalSigns(parseVitalsQr(payload));
       void router.push({
-        pathname: "/record/VitalsPreviewScreen",
+        pathname: ROUTES.record.vitalsPreview,
         params: { vitals: JSON.stringify(vitalSigns) },
       });
     } catch (error) {

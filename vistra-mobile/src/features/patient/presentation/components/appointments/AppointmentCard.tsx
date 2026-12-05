@@ -2,6 +2,7 @@ import { APPOINTMENT_STATUS_META } from "@/features/patient/presentation/constan
 import type { PatientAppointment } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { router } from "expo-router";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import { Pressable, Text, View } from "react-native";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -16,7 +17,7 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
 
   return (
     <Pressable
-      onPress={() => router.push(`/appointment/${appointment.id}`)}
+      onPress={() => void (router as any).push(ROUTES.appointment.detail(appointment.id))}
       style={({ pressed }) => (pressed ? styles.pressed : undefined)}
     >
       <View style={styles.card}>

@@ -5,6 +5,7 @@ import { VitalsRow } from "@/features/patient/presentation/components/overview/V
 import { VitalsQrScanner } from "@/features/patient/presentation/components/scanner/VitalsQrScanner";
 import { parseVitalsQr, mapVistraVitalsToVitalSigns, type VistraVitalsQR } from "@/features/patient/data/api/vitalsService";
 import { router } from "expo-router";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import { usePatientLatestVitalSigns } from "@/features/patient/application/hooks/usePatientOverview";
 
 interface VitalsTabProps {
@@ -30,7 +31,7 @@ export function VitalsTab({ vitals: propVitals, autoScan }: VitalsTabProps) {
       const vitalSigns = mapVistraVitalsToVitalSigns(payload);
 
       router.push({
-        pathname: "/record/VitalsPreviewScreen",
+        pathname: ROUTES.record.vitalsPreview,
         params: {
           vitals: JSON.stringify(vitalSigns),
         },

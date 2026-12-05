@@ -17,6 +17,7 @@ import { recordsStyles as styles } from "@/features/patient/presentation/styles/
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator } from "react-native";
 import { router, type Href } from "expo-router";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { usePatientMedicalDentalSummary } from "@/features/patient/application/hooks/usePatientOverview";
@@ -26,8 +27,8 @@ function RecordCard({ record }: { record: PatientRecord }) {
   const status = STATUS_META[record.status];
   const path = (
     record.kind === "medical"
-      ? `/record/${record.id}`
-      : `/dental-record/${record.id}`
+      ? ROUTES.record.detail(record.id)
+      : ROUTES.record.dentalDetail(record.id)
   ) as Href;
 
   return (

@@ -5,6 +5,7 @@ import { validatePassword, validatePatientId } from "@/features/auth/application
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import { useState } from "react";
 import {
     ActivityIndicator,
@@ -62,7 +63,7 @@ export function LoginScreen() {
         return;
       }
 
-      router.replace("/(patient)/overview");
+      router.replace(ROUTES.patient.overview);
     } catch (error: unknown) {
       console.error("[LOGIN ERROR]", error);
 

@@ -12,6 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore";
 
 import type { VitalSigns } from "@/features/patient/data/api/vitalsService";
@@ -99,7 +100,7 @@ export default function VitalsPreviewScreen({
       >
         <View style={styles.header}>
           <Pressable
-            onPress={() => void router.replace("/(patient)/profile?tab=vitals&scan=true")}
+            onPress={() => void router.replace(ROUTES.patient.profileWithVitalsScan)}
             disabled={isSaving}
             accessibilityRole="button"
             accessibilityLabel="Go back"
@@ -183,7 +184,7 @@ export default function VitalsPreviewScreen({
           ]}
         >
           <Pressable
-            onPress={() => void router.replace("/(patient)/profile?tab=vitals&scan=true")}
+            onPress={() => void router.replace(ROUTES.patient.profileWithVitalsScan)}
             disabled={isSaving || !hasValidVitals}
             style={[
               styles.secondaryButton,

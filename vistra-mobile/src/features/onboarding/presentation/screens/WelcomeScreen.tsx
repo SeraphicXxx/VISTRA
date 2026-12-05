@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { FlatList, Image, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 
 const AUTO_SLIDE_MS = 4000;
 
@@ -108,7 +109,7 @@ export default function WelcomeScreen() {
       <View style={welcomeScreenStyles.buttonWrap}>
         <Reveal delay={450} distance={20}>
           <PressScale
-            onPress={() => router.push("/login")}
+            onPress={() => router.push(ROUTES.public.login)}
             style={welcomeScreenStyles.button}
           >
             <Text style={welcomeScreenStyles.buttonText}>Log in</Text>

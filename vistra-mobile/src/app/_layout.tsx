@@ -5,6 +5,7 @@ import { AnimatedSplash } from "@/shared/components/AnimatedSplash";
 import { ConfigErrorScreen } from "@/shared/components/ConfigErrorScreen";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { isApiConfigured } from "@/core/infrastructure/config/apiConfig";
+import { ROUTES } from "@/core/infrastructure/config/routes";
 import {
   getStoredAccessToken,
   getStoredRole,
@@ -75,26 +76,24 @@ export default function RootLayout() {
     const handleIncomingUrl = (url: string) => {
       const route = url.replace("vistra://", "/");
 
-      // Map deep link paths to Expo Router routes
-      const routeMap: Record<string, string> = {
-        "/login": "/login",
-        "/overview": "/(patient)/overview",
-        "/appointments": "/(patient)/appointments",
-        "/records": "/(patient)/records",
-        "/profile": "/(patient)/profile",
-      };
-
-      const target = routeMap[route];
-      if (target) {
-        void (router as any).replace(target);
-      } else if (route.startsWith("/record/")) {
+      if (route === ROUTES.public.login.slice(1)) {
+        void (router as any).replace(ROUTES.public.login);
+      } else if (route === ROUTES.patient.overview.slice(1)) {
+        void (router as any).replace(ROUTES.patient.overview);
+      } else if (route === ROUTES.patient.appointments.slice(1)) {
+        void (router as any).replace(ROUTES.patient.appointments);
+      } else if (route === ROUTES.patient.records.slice(1)) {
+        void (router as any).replace(ROUTES.patient.records);
+      } else if (route === ROUTES.patient.profile.slice(1)) {
+        void (router as any).replace(ROUTES.patient.profile);
+      } else if (route.startsWith("record/")) {
         const id = route.split("/").pop();
-        if (id) void (router as any).replace(`/record/${id}`);
-      } else if (route.startsWith("/appointment/")) {
+        if (id) void (router as any).replace(ROUTES.record.detail(id));
+      } else if (route.startsWith("appointment/")) {
         const id = route.split("/").pop();
-        if (id) void (router as any).replace(`/appointment/${id}`);
+        if (id) void (router as any).replace(ROUTES.appointment.detail(id));
       } else {
-        void (router as any).replace("/login");
+        void (router as any).replace(ROUTES.public.login);
       }
     };
 
@@ -142,7 +141,7 @@ export default function RootLayout() {
       setUserRole(role);
 
       if (!token || role === "staff") {
-        router.replace("/login");
+        router.replace(ROUTES.public.login);
       }
     })();
 
