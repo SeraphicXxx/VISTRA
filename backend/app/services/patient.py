@@ -1,4 +1,5 @@
 import logging
+import re
 from fastapi import status, HTTPException
 import secrets
 from pathlib import Path
@@ -31,10 +32,37 @@ from app.services.auth.user import (
     provision_auth_or_raise,
 )
 from app.utils.email_utils import remove_ucc_domain
+from app.utils.name_utils import separate_name
 from app.utils.service_helpers import handle_service_errors, ok, or_404
 from app.utils.supabase_query_builder import SupabaseQueryBuilder
 from app.enums.personal_history import Results as ResultsEnum
 from app.database.database_client import supabase_admin
+
+
+def _generate_default_password(request: CreatePatientRequest, patient_id: str) -> str:
+    """Generate a default password from last_name + last 4 digits of patient_id.
+
+    Example: patient_id "20230847-S", name "Chua, Juan" -> "chua0847".
+    Falls back to a random token if the generated value is shorter than 8 chars
+    (the schema minimum) or if name/patient_id cannot be parsed.
+    """
+    if request.password:
+        return request.password
+
+    # Last name from the validated 'LAST, FIRST' name field (whitespace removed).
+    try:
+        last_name = separate_name(request.name).last_name.replace(" ", "").strip().lower()
+    except Exception:
+        last_name = ""
+
+    # Last 4 digit characters from the patient_id.
+    digits = re.findall(r"\d", patient_id)
+    last_four = "".join(digits)[-4:].zfill(4) if digits else ""
+
+    generated = f"{last_name}{last_four}"
+    if len(generated) >= 8:
+        return generated
+    return secrets.token_urlsafe(16)
 
 
 @handle_service_errors
@@ -81,7 +109,7 @@ def create_patient(
     # 2. Create Auth user. JWT role is the canonical role for the
     # form classification (staff for Admins); unknown values 422.
     # Classification detail lives on as PATIENT_PROFILE.person_type.
-    password = request.password or secrets.token_urlsafe(16)
+    password = _generate_default_password(request, patient_id)
     user = provision_auth_or_raise(
         patient_id,
         password,
