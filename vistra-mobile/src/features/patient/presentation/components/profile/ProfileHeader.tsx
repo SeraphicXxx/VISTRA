@@ -1,14 +1,10 @@
 import { CLASSIFICATION_LABEL, ID_LABELS } from "@/features/patient/presentation/constants/profile";
 import type { PersonalInfo } from "@/features/patient/domain/models/profile";
 import { profileStyles as styles } from "@/features/patient/presentation/styles/profile.styles";
-import {
-  useProfilePictureSource,
-  useUploadProfilePicture,
-} from "@/features/patient/application/hooks/useProfilePicture";
+import { ProfileAvatar } from "@/features/patient/presentation/components/ProfileAvatar";
+import { useUploadProfilePicture } from "@/features/patient/application/hooks/useProfilePicture";
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 interface ProfileHeaderProps {
@@ -16,22 +12,7 @@ interface ProfileHeaderProps {
 }
 
 export function ProfileHeader({ personal }: ProfileHeaderProps) {
-  const picture = useProfilePictureSource();
   const upload = useUploadProfilePicture();
-  const [hasPicture, setHasPicture] = useState(true);
-
-  // A new URI means a new upload, so give the image another chance to load.
-  useEffect(() => {
-    setHasPicture(true);
-  }, [picture.data?.uri]);
-
-  const initials = personal.name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
 
   const pickAndUpload = async () => {
     try {
@@ -45,7 +26,6 @@ export function ProfileHeader({ personal }: ProfileHeaderProps) {
       if (picked.canceled || !picked.assets.length) return;
 
       await upload.mutateAsync(picked.assets[0].uri);
-      setHasPicture(true);
     } catch (error) {
       Alert.alert(
         "Upload failed",
@@ -64,20 +44,7 @@ export function ProfileHeader({ personal }: ProfileHeaderProps) {
         style={styles.avatarRing}
       >
         <View style={styles.avatar}>
-          {picture.data && hasPicture ? (
-            <Image
-              source={{
-                uri: picture.data.uri,
-                headers: picture.data.headers,
-              }}
-              style={styles.avatarImage}
-              contentFit="cover"
-              transition={200}
-              onError={() => setHasPicture(false)}
-            />
-          ) : (
-            <Text style={styles.avatarText}>{initials}</Text>
-          )}
+          <ProfileAvatar name={personal.name} initialsStyle={styles.avatarText} />
 
           {upload.isPending && (
             <View style={styles.avatarUploadOverlay}>

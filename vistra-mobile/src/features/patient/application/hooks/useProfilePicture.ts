@@ -10,7 +10,13 @@ import { assertSuccess } from "@/features/patient/application/assertSuccess";
 export type ProfilePictureSource = {
   uri: string;
   headers: Record<string, string>;
+  /** Bumped after an upload so mounted avatars reload the image. */
+  version: number;
 };
+
+// Kept outside the query cache so refetches (to pick up a refreshed token)
+// retain the version that invalidates the image cache.
+let pictureVersion = 0;
 
 /**
  * The image endpoint requires the bearer token, so the header is handed to
@@ -23,12 +29,10 @@ export function useProfilePictureSource() {
       const token = await getStoredAccessToken();
       if (!token) return null;
 
-      // The version keeps every avatar using this hook in sync after an
-      // upload: invalidating the query yields a new URI, so the image reloads
-      // instead of being served from the image cache.
       return {
-        uri: `${getApiUrl()}${API_ENDPOINTS.profilePicture.get_me}?v=${Date.now()}`,
+        uri: `${getApiUrl()}${API_ENDPOINTS.profilePicture.get_me}`,
         headers: { Authorization: `Bearer ${token}` },
+        version: pictureVersion,
       };
     },
   });
@@ -43,6 +47,7 @@ export function useUploadProfilePicture() {
       return assertSuccess<ProfilePictureUpload>(result as any);
     },
     onSuccess: () => {
+      pictureVersion += 1;
       queryClient.invalidateQueries({ queryKey: ["patient", "profile-picture"] });
     },
   });

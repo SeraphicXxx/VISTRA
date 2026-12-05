@@ -26,11 +26,6 @@ export const overviewStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 22,
-  },
   avatarText: {
     fontFamily: "Poppins_600SemiBold",
     fontSize: 15,

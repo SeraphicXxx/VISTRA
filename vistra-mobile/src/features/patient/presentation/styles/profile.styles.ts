@@ -60,11 +60,6 @@ export const profileStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 999,
-  },
   avatarUploadOverlay: {
     position: "absolute",
     top: 0,

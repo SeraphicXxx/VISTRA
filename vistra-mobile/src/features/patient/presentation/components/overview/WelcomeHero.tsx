@@ -1,21 +1,11 @@
 import { overviewStyles as styles } from "@/features/patient/presentation/styles/overview.styles";
-import { useProfilePictureSource } from "@/features/patient/application/hooks/useProfilePicture";
-import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { ProfileAvatar } from "@/features/patient/presentation/components/ProfileAvatar";
 import { Text, View } from "react-native";
 
 interface WelcomeHeroProps {
   name: string;
   studentId: string;
 }
-
-const initialsOf = (name: string) =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
 
 const displayName = (name: string) => {
   const parts = name.split(" ").filter(Boolean);
@@ -25,32 +15,11 @@ const displayName = (name: string) => {
 };
 
 export function WelcomeHero({ name, studentId }: WelcomeHeroProps) {
-  const picture = useProfilePictureSource();
-  const [hasPicture, setHasPicture] = useState(true);
-
-  // No picture (404) or a load error falls back to the initials.
-  useEffect(() => {
-    setHasPicture(true);
-  }, [picture.data?.uri]);
-
   return (
     <View>
       <View style={styles.greetingRow}>
         <View style={styles.avatar}>
-          {picture.data && hasPicture ? (
-            <Image
-              source={{
-                uri: picture.data.uri,
-                headers: picture.data.headers,
-              }}
-              style={styles.avatarImage}
-              contentFit="cover"
-              transition={200}
-              onError={() => setHasPicture(false)}
-            />
-          ) : (
-            <Text style={styles.avatarText}>{initialsOf(name)}</Text>
-          )}
+          <ProfileAvatar name={name} initialsStyle={styles.avatarText} />
         </View>
         <View style={styles.greetingBody}>
           <Text style={styles.greetingSmall}>Welcome back</Text>
