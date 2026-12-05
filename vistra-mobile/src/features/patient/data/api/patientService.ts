@@ -217,6 +217,16 @@ export type MobileAppointment = {
   reason?: string;
 };
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+export type ProfilePictureUpload = { path: string };
+
 export const patientService = {
   getProfile: handleServiceErrors<[], PatientProfileSummary>(
     async () => {
@@ -353,6 +363,30 @@ export const patientService = {
 
     return data.data;
   }),
+
+  uploadProfilePicture: handleServiceErrors<[string], ProfilePictureUpload>(
+    async (uri) => {
+      const extension = uri.split(".").pop()?.toLowerCase() ?? "jpg";
+      const formData = new FormData();
+      formData.append("file", {
+        uri,
+        name: `profile.${extension}`,
+        type: MIME_BY_EXTENSION[extension] ?? "image/jpeg",
+      } as unknown as Blob);
+
+      const { data } = await apiClient<{
+        success: boolean;
+        data: ProfilePictureUpload;
+      }>(API_ENDPOINTS.profilePicture.upload, {
+        method: "POST",
+        data: formData,
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      });
+
+      return data.data;
+    }
+  ),
 
   getLatestVitalSigns: handleServiceErrors<[], BackendVitalSigns | null>(
     async () => {

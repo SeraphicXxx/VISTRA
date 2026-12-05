@@ -21,9 +21,15 @@ export const overviewStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    overflow: "hidden",
     backgroundColor: brand.primary,
     alignItems: "center",
     justifyContent: "center",
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 22,
   },
   avatarText: {
     fontFamily: "Poppins_600SemiBold",

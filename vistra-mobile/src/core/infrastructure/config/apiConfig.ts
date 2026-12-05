@@ -34,6 +34,7 @@ const API_V1 = "/api/v1";
 // [CONSUMED] vitals.create, vitals.get_latest
 // [CONSUMED] appointment.create_appointment, appointment.get_appointment_me,
 //            appointment.get_appointment_by_id
+// [CONSUMED] profile_picture.upload, profile_picture.get_me
 // [PLANNED] remaining endpoints not yet wired to mobile UI
 export const API_ENDPOINTS = {
     public: {
@@ -111,6 +112,10 @@ export const API_ENDPOINTS = {
             `${API_V1}/medical/${patientId}/${medicalId}/`,
         delete_medical_visit: (medical_visit_id: number) =>
             `${API_V1}/medical/${medical_visit_id}/`,
+    },
+    profilePicture: {
+        upload: `${API_V1}/profile-picture/upload`,
+        get_me: `${API_V1}/profile-picture/me`,
     },
     overview: {
         get_stats: `${API_V1}/overview/stats/`,
