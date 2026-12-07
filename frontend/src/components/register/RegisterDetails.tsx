@@ -123,10 +123,11 @@ export const DETAIL_GROUPS: FieldGroup[] = [
         computed: true,
         hint: "Calculated from your birthday.",
       },
-      { key: "sex", label: "Sex", half: true, options: SEX_CHOICES },
+      { key: "sex", label: "Sex", required: true, half: true, options: SEX_CHOICES },
       {
         key: "civil_status",
         label: "Civil status",
+        required: true,
         half: true,
         options: CIVIL_STATUS_CHOICES,
         allowOther: true,

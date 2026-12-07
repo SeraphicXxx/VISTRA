@@ -1,7 +1,6 @@
 import logging
 import re
 from fastapi import status, HTTPException
-import secrets
 from pathlib import Path
 from uuid import uuid4
 
@@ -43,8 +42,7 @@ def _generate_default_password(request: CreatePatientRequest, patient_id: str) -
     """Generate a default password from last_name + last 4 digits of patient_id.
 
     Example: patient_id "20230847-S", name "Chua, Juan" -> "chua0847".
-    Falls back to a random token if the generated value is shorter than 8 chars
-    (the schema minimum) or if name/patient_id cannot be parsed.
+    No random fallback: the generated value is always used.
     """
     if request.password:
         return request.password
@@ -59,10 +57,7 @@ def _generate_default_password(request: CreatePatientRequest, patient_id: str) -
     digits = re.findall(r"\d", patient_id)
     last_four = "".join(digits)[-4:].zfill(4) if digits else ""
 
-    generated = f"{last_name}{last_four}"
-    if len(generated) >= 8:
-        return generated
-    return secrets.token_urlsafe(16)
+    return f"{last_name}{last_four}"
 
 
 @handle_service_errors
