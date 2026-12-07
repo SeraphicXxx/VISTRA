@@ -168,7 +168,6 @@ def download_attachment(
         supabase=supabase,
     )
 
-    # The service nests its internal result under "data".
     download_data = result["data"]
     attachment = download_data["attachment"]
     path = Path(download_data["path"])

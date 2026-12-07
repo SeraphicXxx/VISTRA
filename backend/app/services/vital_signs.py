@@ -5,6 +5,7 @@ from supabase import Client
 from app.repositories.vital_signs_repository import VitalSignsRepository
 from app.utils.service_helpers import handle_service_errors, ok, or_404
 from app.schemas.vital_signs import CreateVitalSignsRequest
+from app.services.access import enforce_patient_scope
 
 
 @handle_service_errors
@@ -34,11 +35,20 @@ def update_vital_signs(
     vital_signs_id: int,
     vital_signs_data: dict,
     supabase: Client,
+    scope: str | None = None,
 ):
+    """Update a vital signs record by ID.
+
+    When `scope` is provided (patient-type caller), enforces that the
+    record belongs to the caller's patient_id. Staff (scope=None) pass
+    through unscoped.
+    """
     repository = VitalSignsRepository(supabase)
 
     existing = repository.get_by_id(vital_signs_id)
     or_404(existing, "Vital signs record not found")
+
+    enforce_patient_scope(scope, existing["patient_id"])
 
     payload = {
         key: value
@@ -63,15 +73,22 @@ def update_vital_signs(
 def get_vital_signs_by_id(
     vital_signs_id: int,
     supabase: Client,
+    scope: str | None = None,
 ):
-    """Retrieve a vital signs record by ID."""
+    """Retrieve a vital signs record by ID.
+
+    When `scope` is provided (patient-type caller), enforces that the
+    record belongs to the caller's patient_id. Staff (scope=None) pass
+    through unscoped.
+    """
     repository = VitalSignsRepository(supabase)
 
     record = repository.get_by_id(vital_signs_id)
+    or_404(record, "Vital signs record not found")
 
-    return ok(
-        or_404(record, "Vital signs record not found")
-    )
+    enforce_patient_scope(scope, record["patient_id"])
+
+    return ok(record)
 
 
 @handle_service_errors
@@ -106,12 +123,20 @@ def get_latest_patient_vital_signs(
 def delete_vital_signs(
     vital_signs_id: int,
     supabase: Client,
+    scope: str | None = None,
 ):
-    """Delete a vital signs record by ID."""
+    """Delete a vital signs record by ID.
+
+    When `scope` is provided (patient-type caller), enforces that the
+    record belongs to the caller's patient_id. Staff (scope=None) pass
+    through unscoped.
+    """
     repository = VitalSignsRepository(supabase)
 
     existing = repository.get_by_id(vital_signs_id)
     or_404(existing, "Vital signs record not found")
+
+    enforce_patient_scope(scope, existing["patient_id"])
 
     deleted = repository.delete(vital_signs_id)
 

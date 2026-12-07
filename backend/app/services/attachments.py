@@ -221,11 +221,8 @@ def get_attachment_download(
         repository.get_by_id(attachment_id),
         "Attachment not found",
     )
-    assert attachment is not None
 
-    path = repository.get_file_path(
-        attachment["storage_path"]
-    )
+    path = repository.get_file_path(attachment["storage_path"])
 
     if not path.is_file():
         raise HTTPException(
@@ -233,14 +230,12 @@ def get_attachment_download(
             detail="Attachment file not found",
         )
 
-    # Internal result consumed by the download route.
-    return {
-        "success": True,
-        "data": {
+    return ok(
+        data={
             "attachment": attachment,
             "path": str(path),
-        },
-    }
+        }
+    )
 
 
 @handle_service_errors
