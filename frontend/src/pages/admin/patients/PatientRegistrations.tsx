@@ -265,10 +265,6 @@ export default function PatientRegistrations() {
                 showPagination={false}
             />
 
-            {!isLoading && items.length === 0 && (
-                <p className="text-textMuted">No pending registrations.</p>
-            )}
-
             {selected && (
                 <ReviewModal
                     title={getName(selected)}
