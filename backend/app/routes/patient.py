@@ -359,6 +359,7 @@ def list_registrations(
             .select(
                 "*, PATIENT_PROFILE(*), MEDICAL_HISTORY(*), FAMILY_MEDICAL_HISTORY(*), RESULTS(*), VITAL_SIGNS(*)"
             )
+            .order("created_at", desc=True)
             .eq("registration_status", status_filter)
             .execute()
         )
