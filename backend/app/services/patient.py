@@ -315,65 +315,42 @@ def _create_vital_signs_from_request(
     request: CreatePatientRequest,
     supabase: Client | None,
 ) -> None:
-    """Insert vital signs into VITALS_SIGNS if any vitals fields are provided."""
+    """Insert the submitted vital signs into VITAL_SIGNS if any were provided."""
     if supabase is None:
-        logger.debug(
-            "_create_vital_signs_from_request: supabase is None, skipping"
-        )
-        return
-    # Frontend field names map to DB columns:
-    #   blood_pressure  -> heart_rate
-    #   respiratory_rate -> spo2
-    vitals_fields_present = any([
-        request.height is not None,
-        request.weight is not None,
-        request.temperature is not None,
-        request.blood_pressure is not None,
-        request.respiratory_rate is not None,
-    ])
-    logger.debug(
-        "_create_vital_signs_from_request: patient_id=%s, vitals_fields_present=%s",
-        patient_id,
-        vitals_fields_present,
-    )
-    logger.debug(
-        "height=%s, weight=%s, temperature=%s, blood_pressure=%s, respiratory_rate=%s",
-        request.height,
-        request.weight,
-        request.temperature,
-        request.blood_pressure,
-        request.respiratory_rate,
-    )
-    if not vitals_fields_present:
+        logger.debug("_create_vital_signs_from_request: supabase is None, skipping")
         return
 
-    def _to_int(val: str | None) -> int | None:
-        if not val:
+    def _to_int(val) -> int | None:
+        if val is None or val == "":
             return None
         try:
             return int(float(val))
         except (ValueError, TypeError):
             return None
 
-    def _to_float(val: str | None) -> float | None:
-        if not val:
+    def _to_float(val) -> float | None:
+        if val is None or val == "":
             return None
         try:
             return float(val)
         except (ValueError, TypeError):
             return None
 
-    repository = VitalSignsRepository(supabase)
-    vitals_payload = {
+    payload = {
         "patient_id": patient_id,
-        "height": request.height,
-        "weight": request.weight,
-        "temperature": request.temperature,
-        "heart_rate": _to_int(request.blood_pressure),
-        "spo2": _to_float(request.respiratory_rate),
+        "height": _to_float(request.height),
+        "weight": _to_float(request.weight),
+        "temperature": _to_float(request.temperature),
+        "heart_rate": _to_int(request.heart_rate),
+        "spo2": _to_float(request.spo2),
     }
-    logger.debug("insert vital signs payload=%s", vitals_payload)
-    created = repository.create(vitals_payload)
+    logger.debug("insert vital signs payload=%s", payload)
+
+    # Skip the insert when no vitals were submitted.
+    if all(value is None for key, value in payload.items() if key != "patient_id"):
+        return
+
+    created = VitalSignsRepository(supabase).create(payload)
     logger.debug("insert vital signs result=%s", created)
     if not created:
         raise RuntimeError("Failed to create vital signs record")

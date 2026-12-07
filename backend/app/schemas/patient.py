@@ -239,8 +239,9 @@ class UpdatePatientProfileRequest(BaseModel):
 class CreateMedicalhistory(BaseModel):
     hostpitalization_operation: str | None = Field(default=None, max_length=255)
     hostpitalization_year: int | str | None = None
-    diagnosis: str = Field(..., min_length=2, max_length=255)
-    allergy_medicine: str = Field(..., min_length=2, max_length=255)
+    # Optional: the registration form does not require these, so empty values must not fail validation.
+    diagnosis: str | None = Field(default=None, max_length=255)
+    allergy_medicine: str | None = Field(default=None, max_length=255)
     allergy_food: str | None = Field(default=None, max_length=255)
     Smoking: str | None = None
     Vaping: str | None = None
