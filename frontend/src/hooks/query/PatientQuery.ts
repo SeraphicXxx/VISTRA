@@ -189,7 +189,7 @@ export function usePatientRegistrationsQuery(status: string = "pending") {
         queryKey: ["patient", "registrations", status],
         queryFn: async () => {
             const { data } = await getPatientRegistrations(status);
-            return (data as any)?.data ?? data ?? [];
+            return data.data ?? [];
         },
     });
 }

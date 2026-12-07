@@ -10,17 +10,7 @@ import {
 } from "/@/hooks/query/PatientQuery";
 import {registrationColumns, RegistrationTableFormat} from "./registrationData";
 import {joinName} from "/@/utils/joinName";
-
-interface PendingPatient {
-    patient_id: string;
-    registration_status: string;
-    PATIENT_PROFILE?: unknown;
-    MEDICAL_HISTORY?: unknown;
-    FAMILY_MEDICAL_HISTORY?: unknown;
-    RESULTS?: unknown;
-    VITAL_SIGNS?: unknown;
-    [key: string]: unknown;
-}
+import type {PatientRegistration} from "/@/api/schema/PatientSchema";
 
 // Internal columns that should not appear in the review.
 const HIDDEN_KEYS = new Set<string>(["id", "created_at", "updated_at", "created_by"]);
@@ -46,7 +36,7 @@ function firstOf(value: unknown): Record<string, unknown> {
     return {};
 }
 
-function getName(p: PendingPatient): string {
+function getName(p: PatientRegistration): string {
     const profile = firstOf(p.PATIENT_PROFILE);
     const name = joinName([
         profile.first_name as string | undefined,
@@ -55,7 +45,7 @@ function getName(p: PendingPatient): string {
     return name || p.patient_id;
 }
 
-function toRegistrationTableRow(p: PendingPatient): RegistrationTableFormat {
+function toRegistrationTableRow(p: PatientRegistration): RegistrationTableFormat {
     return {
         id: p.patient_id,
         patient_id: p.patient_id,
@@ -115,7 +105,7 @@ function toDisplayable(
     return out;
 }
 
-function toDetails(p: PendingPatient): Record<string, unknown> {
+function toDetails(p: PatientRegistration): Record<string, unknown> {
     const {
         PATIENT_PROFILE,
         MEDICAL_HISTORY,
@@ -127,7 +117,7 @@ function toDetails(p: PendingPatient): Record<string, unknown> {
     return toDisplayable({...firstOf(PATIENT_PROFILE), ...rest}, PROFILE_KEY_MAP);
 }
 
-function toMedical(p: PendingPatient): Record<string, unknown> {
+function toMedical(p: PatientRegistration): Record<string, unknown> {
     return toDisplayable(
         {
             ...firstOf(p.MEDICAL_HISTORY),
@@ -192,9 +182,9 @@ export default function PatientRegistrations() {
     const {data, isLoading, isError, error} = usePatientRegistrationsQuery("pending");
     const review = useReviewPatientRegistration();
 
-    const items: PendingPatient[] = Array.isArray(data) ? data : [];
+    const items = data ?? [];
 
-    const [selected, setSelected] = useState<PendingPatient | null>(null);
+    const [selected, setSelected] = useState<PatientRegistration | null>(null);
     const [isDeclining, setIsDeclining] = useState<boolean>(false);
     const [isConfirmingApprove, setIsConfirmingApprove] = useState<boolean>(false);
     const [reason, setReason] = useState<string>("");

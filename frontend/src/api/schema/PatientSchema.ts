@@ -86,3 +86,11 @@ export interface PatientInfo {
     medical: PatientRecord[];
     dental: PatientRecord[];
 }
+
+// Row from GET /patients/registrations. Its supabase relations
+// (PATIENT_PROFILE, MEDICAL_HISTORY, ...) are covered by the index signature.
+export interface PatientRegistration {
+    patient_id: string;
+    registration_status: string;
+    [key: string]: unknown;
+}

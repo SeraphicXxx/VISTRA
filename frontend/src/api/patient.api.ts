@@ -1,6 +1,6 @@
 import {API_ENDPOINTS, getApiUrl} from "/@/config/ApiConfig";
 import {ApiResponse, ApiMessageResponse, PaginatedData} from "/@/api/schema/ApiResponseSchema"
-import {CreatePatientSchema, PatientProfile, PatientInfo, PatientRecord, UpdatePatientProfile} from "/@/api/schema/PatientSchema";
+import {CreatePatientSchema, PatientProfile, PatientInfo, PatientRecord, PatientRegistration, UpdatePatientProfile} from "/@/api/schema/PatientSchema";
 import {PatientFilters, MedicalVisitFilters, DentalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
 import {PatientMedicalTabVisit} from "/@/api/schema/PatientMedicalTabSchema";
 import {PatientDentalTabVisit} from "/@/api/schema/PatientDentalTabSchema";
@@ -247,8 +247,10 @@ export function getPatientMedicalDentalSummary(
     );
 }
 
-export async function getPatientRegistrations(status: string = "pending") {
-    return apiClient(API_ENDPOINTS.patient.registrations(status));
+export function getPatientRegistrations(status: string = "pending") {
+    return getResource<ApiResponse<PatientRegistration[]>>(
+        API_ENDPOINTS.patient.registrations(status),
+    );
 }
 
 export async function reviewPatientRegistration(patientId: string, status: "approved" | "rejected", rejectionReason?: string) {
