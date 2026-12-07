@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import Depends, HTTPException, status
 from supabase import Client
 
@@ -58,16 +60,16 @@ def require_module(module: str):
     return check_module
 
 
-def get_patient_scope(
-    current_user: CurrentUser = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase_for_user),
-) -> str | None:
-    """Patient_id the caller may access, or None for staff (unscoped).
+def _patient_row(
+    current_user: CurrentUser,
+    supabase: Client,
+) -> dict[str, Any] | None:
+    """PATIENT row for a patient-type caller, or None for staff.
 
     Staff skip the DB lookup entirely. Patient-type roles resolve
-    their human-readable patient_id via PATIENT.id == auth uid.
-    Anything else (missing/legacy role, orphaned auth user) is 403.
-    Reads through the caller's own RLS-scoped client: no admin key.
+    their row via PATIENT.id == auth uid. Anything else (missing/
+    legacy role, orphaned auth user) is 403. Reads through the caller's
+    own RLS-scoped client: no admin key.
     """
     if current_user.role == STAFF_ROLE:
         return None
@@ -86,7 +88,46 @@ def get_patient_scope(
             detail="No patient record linked to this account",
         )
 
+    return row
+
+
+def get_patient_scope(
+    current_user: CurrentUser = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_for_user),
+) -> str | None:
+    """Patient_id the caller may access, or None for staff (unscoped).
+
+    Only approved patients get a scope: a pending or rejected account can
+    sign in, but every patient endpoint rejects it until an admin approves
+    the registration. The status endpoint uses
+    get_patient_scope_any_status so the waiting patient can read why.
+    """
+    row = _patient_row(current_user, supabase)
+
+    if row is None:
+        return None
+
+    if row.get("registration_status") != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account not approved",
+        )
+
     return row["patient_id"]
+
+
+def get_patient_scope_any_status(
+    current_user: CurrentUser = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_for_user),
+) -> str | None:
+    """Patient_id for the caller whatever their registration status.
+
+    Reserved for /patients/registration-status: a pending or rejected
+    patient must still be able to read the state of their application.
+    """
+    row = _patient_row(current_user, supabase)
+
+    return None if row is None else row["patient_id"]
 
 
 def require_patient_scope():

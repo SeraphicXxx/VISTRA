@@ -12,7 +12,7 @@ from app.schemas.user import CurrentUser
 from app.services.email import send_email as send_email_service
 from app.schemas.query import FilterPatient, FilterMedical, FilterDental
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
-from app.services.access import enforce_patient_scope, get_patient_scope, require_module
+from app.services.access import enforce_patient_scope, get_patient_scope, get_patient_scope_any_status, require_module
 from app.services.audit import log_audit, resolve_actor_id
 from app.services.patient import get_all_patients, get_patient_by_id, get_all_patient_profiles, \
     get_patient_summary_record, get_patient_medical_dental_summary, \
@@ -66,7 +66,7 @@ def create_patient(
 
 @protected_patient_router.get("/registration-status", response_model=DataResponse)
 def get_registration_status(
-    scope: str | None = Depends(get_patient_scope),
+    scope: str | None = Depends(get_patient_scope_any_status),
     supabase: Client = Depends(get_supabase_for_user),
 ):
     if scope is None:
