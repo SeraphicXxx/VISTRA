@@ -1,22 +1,12 @@
 import { Link } from "react-router-dom";
 import { CalendarPlus, FileText } from "lucide-react";
 import { ROUTES } from "/@/config/RoutePaths";
-import { todayLabel } from "/@/utils/DateUtils";
 
 interface WelcomeHeroProps {
   name: string;
   studentId: string;
   isLoading?: boolean;
 }
-
-const getGreeting = () => {
-  const hour = new Date().getHours();
-
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-
-  return "Good evening";
-};
 
 const dotPatternStyle = {
   backgroundImage: "radial-gradient(circle, rgba(20, 184, 166, 0.45) 1.5px, transparent 1.5px)",
@@ -25,9 +15,8 @@ const dotPatternStyle = {
   WebkitMaskImage: "linear-gradient(to left, black 20%, transparent 100%)",
 } as const;
 
-export default function WelcomeHero({ name, studentId, isLoading = false }: WelcomeHeroProps) {
-  const showSkeleton = isLoading || !name || !studentId;
-  const firstName = name?.split(" ")[0];
+export default function WelcomeHero({ studentId, isLoading = false }: WelcomeHeroProps) {
+  const showSkeleton = isLoading || !studentId;
 
   return (
     <section
@@ -47,17 +36,7 @@ export default function WelcomeHero({ name, studentId, isLoading = false }: Welc
           {showSkeleton ? (
             <div className="h-4 w-40 animate-pulse rounded bg-border" aria-hidden="true" />
           ) : (
-            <p className="text-xs font-medium text-textMuted">
-              {studentId} 
-            </p>
-          )}
-
-          {showSkeleton ? (
-            <div className="mt-3 h-8 w-64 animate-pulse rounded-lg bg-border" aria-hidden="true" />
-          ) : (
-            <h1 className="mt-2 font-heading text-2xl font-semibold text-primaryDark sm:text-3xl">
-              {getGreeting()}, {firstName}
-            </h1>
+            <p className="text-xs font-medium text-textMuted">{studentId}</p>
           )}
 
           <p className="mt-1.5 text-sm text-textSecondary">

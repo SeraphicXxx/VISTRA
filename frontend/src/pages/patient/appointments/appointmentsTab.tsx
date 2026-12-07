@@ -109,7 +109,7 @@ export default function PatientAppointmentsTab() {
 
   return (
     <div className="w-full">
-      <section className="overflow-hidden rounded-3xl border border-border bg-gradient-to-b from-primary/15 to-white shadow-sm">
+      <section className="overflow-hidden rounded-3xl border border-border bg-white/60 shadow-sm">
         <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
           {next && nextSlot && nextMeta ? (
             <>
