@@ -33,9 +33,6 @@ import {
 import {apiClient} from "/@/api/axios_client";
 import {API_ENDPOINTS} from "/@/config/ApiConfig";
 
-// TEMP: set to false, or delete this flag and the skip button below, when testing is done.
-const SHOW_SKIP_UPLOAD = true;
-
 const STEPS = [
   "Application form",
   ...DETAIL_GROUPS.map((group) => group.title),
@@ -132,7 +129,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [skipped, setSkipped] = useState(false);
   const [readStatus, setReadStatus] = useState<ReadStatus>("idle");
   const [readMessage, setReadMessage] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -154,8 +150,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
   const currentGroup =
     stepIndex >= 1 && stepIndex < MEDICAL_STEP ? DETAIL_GROUPS[stepIndex - 1] : null;
   const isReading = readStatus === "reading";
-  const canContinueFromUpload =
-    skipped || (Boolean(file) && readStatus === "done" && !isReading);
+  const canContinueFromUpload = Boolean(file) && readStatus === "done" && !isReading;
 
   const update = (key: DetailKey, value: string) =>
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -173,7 +168,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
     }
 
     setUploadError(null);
-    setSkipped(false);
     setFile(selected);
     setPreview(selected.type.startsWith("image/") ? URL.createObjectURL(selected) : null);
     setReadStatus("reading");
@@ -201,13 +195,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
     }
   };
 
-  // TEMP: skips the upload so the rest of the form can be tested.
-  const skipUpload = () => {
-    setSkipped(true);
-    setUploadError(null);
-    moveTo(1);
-  };
-
   const goNext = () => {
     if (stepIndex === 0) {
       if (canContinueFromUpload) moveTo(1);
@@ -229,7 +216,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
     if (!isLastStep) return;
     setSubmitError(null);
 
-    if (!skipped && !file) {
+    if (!file) {
       setSubmitError("Upload the application form before submitting.");
       moveTo(0);
       return;
@@ -349,16 +336,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
                 error={uploadError}
                 onSelect={handleFile}
               />
-
-              {SHOW_SKIP_UPLOAD && !file && (
-                <button
-                  type="button"
-                  onClick={skipUpload}
-                  className={`self-start rounded text-sm font-medium text-textMuted underline underline-offset-4 transition-colors duration-200 hover:text-primary ${focusRing}`}
-                >
-                  Skip upload
-                </button>
-              )}
             </>
           )}
 
