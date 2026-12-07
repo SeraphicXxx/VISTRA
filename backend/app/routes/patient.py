@@ -292,7 +292,9 @@ def list_registrations(
     try:
         res = (
             admin.table("PATIENT")
-            .select("*, PATIENT_PROFILE(*)")
+            .select(
+                "*, PATIENT_PROFILE(*), MEDICAL_HISTORY(*), FAMILY_MEDICAL_HISTORY(*), RESULTS(*), VITAL_SIGNS(*)"
+            )
             .eq("registration_status", status_filter)
             .execute()
         )
