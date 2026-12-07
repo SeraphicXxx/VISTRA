@@ -75,6 +75,15 @@ function formDataToMedical(fd: FormData): MedicalValues {
   return out;
 }
 
+/** Blank answers are dropped so the backend treats optional fields as absent, not "". */
+function withoutBlanks(values: Record<string, string | string[]>): Record<string, string | string[]> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) =>
+      Array.isArray(value) ? value.length > 0 : value.trim() !== ""
+    )
+  );
+}
+
 async function readApplicationForm(file: File): Promise<ExtractedForm> {
   const body = new FormData();
   body.append("file", file);
@@ -267,9 +276,9 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       body.append(
         "data",
         JSON.stringify({
-          ...details,
+          ...withoutBlanks(details),
           age: calculateAge(values.birthday),
-          medical_history: pendingMedical ?? {},
+          medical_history: withoutBlanks(pendingMedical ?? {}),
           accepted_terms: true,
           accepted_at: new Date().toISOString(),
         })
