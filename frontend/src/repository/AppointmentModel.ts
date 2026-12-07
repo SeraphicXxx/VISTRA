@@ -13,7 +13,8 @@ export function toAppointmentTableRow(appointment: AppointmentSchema): Appointme
             appointment.last_name,
         ]),
         course: appointment.course,
-        time: formatDate(appointment.scheduled_start),
+        date: formatDate(appointment.scheduled_start),
+        time: formatTime(appointment.scheduled_start),
         type: appointment.reason,
         status: appointment.status
     };

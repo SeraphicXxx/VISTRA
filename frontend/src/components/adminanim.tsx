@@ -195,6 +195,70 @@ export function HeartbeatLine({
   );
 }
 
+/**
+ * Keeps every mascot mounted and crossfades between them.
+ * All images share one box and one transform origin, so the swap reads as
+ * the same figure changing pose rather than two pictures.
+ */
+export function MascotStack({
+  images,
+  activeSrc,
+  alt = "",
+  className = "",
+}: {
+  images: string[];
+  activeSrc: string;
+  alt?: string;
+  className?: string;
+}) {
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    images.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+      img.decode?.().catch(() => {});
+    });
+  }, [images]);
+
+  return (
+    <div
+      className={`relative shrink-0 ${className}`}
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={alt ? undefined : true}
+    >
+      {images.map((src) => {
+        const active = src === activeSrc;
+        return (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-contain will-change-[opacity,transform]"
+            style={{
+              opacity: active ? 1 : 0,
+              transform: reduced
+                ? "none"
+                : active
+                  ? "translate3d(0,0,0) scale(1)"
+                  : "translate3d(0,4px,0) scale(0.97)",
+              transition: reduced
+                ? "none"
+                : "opacity 700ms cubic-bezier(0.45, 0, 0.2, 1), transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+              transformOrigin: "50% 100%",
+              // Keep inactive layers from intercepting or painting over the active one.
+              visibility: active || !reduced ? "visible" : "hidden",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 const staggerRules = Array.from({ length: 12 }, (_, i) => {
   return `.stagger-group > *:nth-child(${i + 1}) { animation-delay: ${0.75 + i * 0.09}s; }`;
 }).join("\n");
@@ -394,11 +458,36 @@ export function AdminAnimStyles() {
       }
       .glow-pulse { animation: glowPulse 7s ease-in-out infinite; }
 
+      /* Mascot crossfade: new image rises gently while the old one fades out beneath it */
+      @keyframes mascotIn {
+        from { opacity: 0; transform: translateX(10px); }
+        to   { opacity: 1; transform: translateX(0); }
+      }
+      .mascot-in {
+        animation-name: mascotIn;
+        animation-timing-function: ease-out;
+        animation-fill-mode: both;
+        will-change: opacity, transform;
+      }
+
+      @keyframes mascotOut {
+        from { opacity: 1; }
+        to   { opacity: 0; }
+      }
+      .mascot-out {
+        animation-name: mascotOut;
+        animation-timing-function: ease-in;
+        animation-fill-mode: both;
+        pointer-events: none;
+        z-index: 0;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .live-ping, .fade-in-up, .fade-in-right, .row-in, .ecg-scroll,
         .scan-line, .float-slow, .glow-pulse, .stagger-group > *, .page-in, .slide-down,
         .card-in, .bar-grow, .form-stagger > *, .shake, .panel-in, .grid-drift, .route-in,
-        .layout-in > :first-child, .shimmer::after, .reveal-group > * {
+        .layout-in > :first-child, .shimmer::after, .reveal-group > *,
+        .mascot-in, .mascot-out {
           animation: none !important;
         }
         .btn-shine::after { animation: none !important; transition: none !important; }

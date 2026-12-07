@@ -23,9 +23,13 @@ import {
 import { sessionManager } from "/@/utils/SessionManager";
 import { ROUTES } from "/@/config/RoutePaths.js";
 import { getDateParts, to12Hour } from "/@/utils/DateUtils";
-import { useCreateAppointment } from "/@/hooks/query/AppointmentQuery";
+import {
+  useCreateAppointment,
+  useMyAppointments,
+} from "/@/hooks/query/AppointmentQuery";
 import { getFieldErrorString } from "/@/utils/Formatters";
 import { uploadPatientAttachment } from "/@/api/attachments.api";
+import { SuccessAnimation } from "/@/components/SuccessAnimation";
 import axios from "axios";
 
 const INPUT_CLASS =
@@ -48,10 +52,17 @@ const NEXT_STEPS = [
   "You get a decision: approved, rejected, or a new time.",
 ];
 
+// Statuses that free up a slot, so they don't block a new booking.
+const INACTIVE_STATUSES = new Set(["cancelled", "canceled", "rejected", "declined"]);
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const toISODate = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// Local "YYYY-MM-DDTHH:mm" so comparisons ignore timezone differences.
+const toLocalMinute = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 function getBookingWindow() {
   const today = new Date();
@@ -124,7 +135,11 @@ export default function PatientBookAppointment() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const createAppointmentMutation = useCreateAppointment();
+
+  // The patient's existing appointments, used for the duplicate check.
+  const { items: myAppointments } = useMyAppointments(studentId);
 
   const bookingWindow = getBookingWindow();
   const time = hour && minute
@@ -162,13 +177,25 @@ export default function PatientBookAppointment() {
       return;
     }
 
+    const start = new Date(`${date}T${time}:00`);
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+    // Block a second active booking at the same date and time.
+    const newSlot = toLocalMinute(start);
+    const isDuplicate = myAppointments.some((appt) => {
+      if (INACTIVE_STATUSES.has(String(appt.status ?? "").toLowerCase())) return false;
+      return String(appt.scheduled_start ?? "").slice(0, 16) === newSlot;
+    });
+
+    if (isDuplicate) {
+      setError("You already have an appointment at this date and time. Please choose another slot.");
+      return;
+    }
+
     setError("");
     setIsSubmitting(true);
 
-    const start = new Date(`${date}T${time}:00`);
-    const end = new Date(start.getTime() + 30 * 60 * 1000);
-    const toLocalISO = (d: Date) =>
-      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+    const toLocalISO = (d: Date) => `${toLocalMinute(d)}:00`;
     const trimmedNotes = notes.trim();
 
     try {
@@ -184,23 +211,27 @@ export default function PatientBookAppointment() {
       const appointmentId = (appointmentResponse as { data?: { id?: number } })?.data?.id
         ?? (appointmentResponse as { id?: number })?.id;
 
-      // Upload attached files (Fit to Work Certificate only)
+      // Upload attached files (Fit to Work Certificate only).
+      // Failed uploads are skipped so the booking itself still succeeds.
       if (type === "Fit to Work Certificate" && attachedFiles.length > 0) {
         for (const file of attachedFiles) {
           try {
             await uploadPatientAttachment(file, "laboratory_result", appointmentId);
-          } catch (uploadErr) {
-            // error reported via notify.error below
+          } catch {
+            // Failed uploads are skipped so the booking itself still succeeds.
           }
         }
       }
 
-      navigate(ROUTES.patient.dashboard.appointments);
+      setSubmitted(
+        type === "Fit to Work Certificate"
+          ? "Your certificate request was sent. The clinic will review it shortly."
+          : "Your appointment request was sent. The clinic will confirm your slot."
+      );
     } catch (err) {
       const payload = axios.isAxiosError(err) ? err.response?.data : err;
       setError(
-        getFieldErrorString(payload) ||
-          "Couldn't submit your request. Please try again."
+        getFieldErrorString(payload) || "Couldn't submit your request. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -531,6 +562,15 @@ export default function PatientBookAppointment() {
           </div>
         </div>
       </form>
+
+      {submitted && (
+        <SuccessAnimation
+          title="Booked successfully"
+          message={submitted}
+          actionLabel="Back to appointments"
+          onAction={handleBack}
+        />
+      )}
     </div>
   );
 }
