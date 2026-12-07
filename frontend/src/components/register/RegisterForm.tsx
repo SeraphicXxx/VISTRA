@@ -123,9 +123,11 @@ function UploadInstructions() {
 
 type RegisterFormProps = {
   onSuccess: (message: string) => void;
+  /** Told when the review screen opens or closes, so the page heading can follow. */
+  onReviewChange: (inReview: boolean) => void;
 };
 
-export function RegisterForm({ onSuccess }: RegisterFormProps) {
+export function RegisterForm({ onSuccess, onReviewChange }: RegisterFormProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -145,6 +147,10 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       if (preview) URL.revokeObjectURL(preview);
     };
   }, [preview]);
+
+  useEffect(() => {
+    onReviewChange(showPreview);
+  }, [showPreview, onReviewChange]);
 
   const isLastStep = stepIndex === MEDICAL_STEP;
   const currentGroup =
