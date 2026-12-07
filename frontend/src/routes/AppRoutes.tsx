@@ -51,12 +51,16 @@ function AppRoutes() {
 
                 {/* Admin Showcase / Login */}
                 <Route path={ROUTES.staff.home} element={<StaffLandingPage/>}/>
+
+                {/* Outside GuestRoute: a signed-in pending patient is sent here by
+                    ProtectedPatientRoute and must not be bounced back. */}
+                <Route path={ROUTES.patient.pending} element={<PendingRegistration/>}/>
+
                 <Route element={<GuestRoute/>}>
                     <Route path={ROUTES.staff.login} element={<StaffLoginPage/>}/>
 
                     {/* Patient Login and Register (standalone pages, no layout) */}
                     <Route path={ROUTES.patient.login} element={<PatientLoginPage/>}/>
-                    <Route path={ROUTES.patient.pending} element={<PendingRegistration/>}/>
                     <Route path={ROUTES.patient.register} element={<PatientRegisterPage/>}/>
                 </Route>
 
