@@ -27,3 +27,15 @@ interface UpdateAppointmentArgs {
 export const useUpdateAppointment = createUpdateMutationHook<UpdateAppointmentArgs, ApiResponse<AppointmentSchema>>(
     (args) => updateAppointment(args.patientId, args.appointmentId, args.payload)
 );
+
+export function useMyAppointments(patientId: string) {
+    const query = useAppointmentQuery({
+        patient_id: patientId,
+        page: 1,
+        page_size: 100,
+    } as AppointmentFilters);
+
+    const items = ((query.data as { items?: AppointmentSchema[] } | undefined)?.items ?? []) as AppointmentSchema[];
+
+    return { ...query, items };
+}
