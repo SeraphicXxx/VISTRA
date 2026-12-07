@@ -1,7 +1,8 @@
 import json
+import logging
 import time
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, Form, File, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Form, File, UploadFile
 from supabase import Client
 
 from app.config.security import get_current_user, require_staff
@@ -22,9 +23,12 @@ from app.services.medical import get_medical_record_by_id as get_medical_record_
 from app.services.dental import get_patient_dental_tab as get_patient_dental_tab_service
 from app.services.dental import get_dental_record_by_id as get_dental_record_by_id_service
 from app.services.patient import create_patient as create_patient_service
+from app.services.patient import default_password
 from app.services.patient import delete_patient as delete_patient_service
 from app.services.patient import update_patient_profile as update_patient_profile_service
 from app.dependencies.audit import get_audit_batch_id, get_audit_batch_id_public
+
+logger = logging.getLogger(__name__)
 
 protected_patient_router = APIRouter(
     prefix="/patients",
@@ -368,10 +372,82 @@ def list_registrations(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
+def _approved_password(patient_id: str, supabase: Client) -> str | None:
+    """The default password set at pre-registration, for the approval email.
+
+    None when the surname cannot be read, so the email falls back to
+    asking the patient to contact the clinic.
+    """
+    try:
+        profile = (
+            supabase.table("PATIENT_PROFILE")
+            .select("last_name")
+            .eq("patient_id", patient_id)
+            .limit(1)
+            .execute()
+        )
+        last_name = (profile.data or [{}])[0].get("last_name")
+    except Exception as e:
+        logger.warning("Could not read the surname for %s: %s", patient_id, e)
+        return None
+
+    return default_password(patient_id, last_name) if last_name else None
+
+
+def _notify_registration_review(
+    patient: dict,
+    status_value: str,
+    rejection_reason: str | None,
+    password: str | None = None,
+) -> None:
+    """Email the applicant the review outcome. Best-effort: a failed send
+    is logged and never undoes the status change that already committed."""
+    email = (patient.get("email") or "").strip()
+    patient_id = patient.get("patient_id") or ""
+
+    if not email:
+        logger.warning(
+            "Registration %s has no email on file; no notification sent", patient_id
+        )
+        return
+
+    if status_value == "approved":
+        subject = "Your VISTRA registration was approved"
+        sign_in = (
+            "Sign in to the VISTRA patient portal with:\n"
+            f"ID number: {patient_id}\n"
+            f"Password: {password}"
+            if password
+            else "Sign in to the VISTRA patient portal with your ID number. If you "
+            "do not know your password, contact the clinic front desk."
+        )
+        body = (
+            f"Good day,\n\n"
+            f"Your registration for patient ID {patient_id} has been approved.\n\n"
+            f"{sign_in}"
+        )
+    else:
+        subject = "Your VISTRA registration was not approved"
+        reason = (rejection_reason or "").strip() or "No reason was given."
+        body = (
+            f"Good day,\n\n"
+            f"Your registration for patient ID {patient_id} was not approved.\n\n"
+            f"Reason: {reason}\n\n"
+            "If you think this is a mistake, contact the clinic so they can review "
+            "your application again."
+        )
+
+    try:
+        send_email_service(to=email, subject=subject, body=body)
+    except Exception as e:
+        logger.warning("Registration email to %s failed: %s", email, e)
+
+
 @protected_patient_router.patch("/{patient_id}/registration", dependencies=[Depends(require_staff)], response_model=SuccessResponse)
 def review_registration(
     patient_id: str,
     body: RegistrationReviewRequest,
+    background_tasks: BackgroundTasks,
     supabase: Client = Depends(get_supabase_for_user),
     current_user: CurrentUser = Depends(get_current_user),
     batch_id: str = Depends(get_audit_batch_id),
@@ -406,6 +482,23 @@ def review_registration(
         changed_by=resolve_actor_id(supabase, current_user),
         batch_id=batch_id,
     )
+
+    # Only a real status change is worth an email; repeating the same review is not.
+    if old.data and old.data.get("registration_status") != body.status:
+        password = (
+            _approved_password(patient_id, supabase)
+            if body.status == "approved"
+            else None
+        )
+
+        # Queued, not awaited: SMTP must not hold up the staff member's review.
+        background_tasks.add_task(
+            _notify_registration_review,
+            old.data,
+            body.status,
+            body.rejection_reason,
+            password,
+        )
 
     return SuccessResponse(success=True, message=f"Registration {body.status}")
 

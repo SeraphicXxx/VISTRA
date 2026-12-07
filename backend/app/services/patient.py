@@ -38,26 +38,32 @@ from app.enums.personal_history import Results as ResultsEnum
 from app.database.database_client import supabase_admin
 
 
-def _generate_default_password(request: CreatePatientRequest, patient_id: str) -> str:
-    """Generate a default password from last_name + last 4 digits of patient_id.
+def default_password(patient_id: str, last_name: str) -> str:
+    """Default patient password: surname plus the last 4 digits of patient_id.
 
-    Example: patient_id "20230847-S", name "Chua, Juan" -> "chua0847".
+    Example: patient_id "20230847-S", last name "Chua" -> "chua0847".
+    Shared by account creation and the approval email so both agree.
+    """
+    digits = re.findall(r"\d", patient_id)
+    last_four = "".join(digits)[-4:].zfill(4) if digits else ""
+
+    return f"{last_name.replace(' ', '').strip().lower()}{last_four}"
+
+
+def _generate_default_password(request: CreatePatientRequest, patient_id: str) -> str:
+    """Password for a new account. An explicit request password always wins.
+
     No random fallback: the generated value is always used.
     """
     if request.password:
         return request.password
 
-    # Last name from the validated 'LAST, FIRST' name field (whitespace removed).
     try:
-        last_name = separate_name(request.name).last_name.replace(" ", "").strip().lower()
+        last_name = separate_name(request.name).last_name
     except Exception:
         last_name = ""
 
-    # Last 4 digit characters from the patient_id.
-    digits = re.findall(r"\d", patient_id)
-    last_four = "".join(digits)[-4:].zfill(4) if digits else ""
-
-    return f"{last_name}{last_four}"
+    return default_password(patient_id, last_name)
 
 
 @handle_service_errors
