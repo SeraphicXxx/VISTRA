@@ -202,6 +202,7 @@ export function useReviewPatientRegistration() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["patient", "registrations"] });
+            queryClient.invalidateQueries({ queryKey: ["patients"] });
         },
     });
 }
