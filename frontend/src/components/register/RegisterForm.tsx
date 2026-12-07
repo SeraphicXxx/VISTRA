@@ -278,6 +278,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       await apiClient(API_ENDPOINTS.patient.pre_register, {
         method: "POST",
         data: body,
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
       onSuccess(
