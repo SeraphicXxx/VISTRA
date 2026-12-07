@@ -43,6 +43,10 @@ export default function PatientRegisterPage() {
           title="Application submitted"
           message={successMessage}
           actionLabel="Back to sign in"
+          secondaryLink={{
+            label: "Check your registration status",
+            to: ROUTES.patient.pending,
+          }}
           onClose={goToSignIn}
         />
       )}

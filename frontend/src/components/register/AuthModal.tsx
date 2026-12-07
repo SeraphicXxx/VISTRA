@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { CheckCircle2, X } from "lucide-react";
 import { focusRing } from "/@/components/register/authShared";
 
@@ -73,9 +74,10 @@ type SuccessModalProps = {
   message: string;
   actionLabel: string;
   onClose: () => void;
+  secondaryLink?: { label: string; to: string };
 };
 
-export function SuccessModal({ title, message, actionLabel, onClose }: SuccessModalProps) {
+export function SuccessModal({ title, message, actionLabel, onClose, secondaryLink }: SuccessModalProps) {
   useModalBehavior(onClose);
 
   return createPortal(
@@ -123,6 +125,15 @@ export function SuccessModal({ title, message, actionLabel, onClose }: SuccessMo
         >
           {actionLabel}
         </button>
+
+        {secondaryLink ? (
+          <Link
+            to={secondaryLink.to}
+            className={`mt-4 inline-block rounded text-sm font-semibold text-primary transition-colors duration-200 hover:text-primaryDark ${focusRing}`}
+          >
+            {secondaryLink.label}
+          </Link>
+        ) : null}
       </div>
     </div>,
     document.body
