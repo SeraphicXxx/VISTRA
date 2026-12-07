@@ -94,3 +94,9 @@ export interface PatientRegistration {
     registration_status: string;
     [key: string]: unknown;
 }
+
+// Row from GET /patients/registration-status for the signed-in patient.
+export interface RegistrationStatus {
+    registration_status?: string;
+    rejection_reason?: string | null;
+}

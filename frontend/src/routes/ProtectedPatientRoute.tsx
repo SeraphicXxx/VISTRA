@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ROUTES } from "/@/config/RoutePaths";
 import { useAuth } from "/@/context/AuthContext";
 import { sessionManager } from "/@/utils/SessionManager";
-import { apiClient } from "/@/api/axios_client";
-import { API_ENDPOINTS } from "/@/config/ApiConfig";
+import { getRegistrationStatus } from "/@/api/patient.api";
 
 function LoadingScreen() {
     return (
@@ -45,10 +44,7 @@ export default function ProtectedPatientRoute(): React.JSX.Element {
 
     const { data, isLoading } = useQuery({
         queryKey: ["patient", "registration-status"],
-        queryFn: async () => {
-            const { data } = await apiClient(API_ENDPOINTS.patient.registration_status);
-            return data as { registration_status?: string } | null;
-        },
+        queryFn: getRegistrationStatus,
         enabled: isPatient,
         staleTime: 30_000,
     });
