@@ -130,7 +130,6 @@ export const DETAIL_GROUPS: FieldGroup[] = [
         required: true,
         half: true,
         options: CIVIL_STATUS_CHOICES,
-        allowOther: true,
       },
     ],
   },
@@ -277,8 +276,10 @@ function ageText(birthday: string): string {
 
 const PHONE_KEYS: FieldKey[] = ["mobile_number", "emergency_phone"];
 
+// The backend stores 10-15 characters, so anything outside that range is rejected there.
 function isValidPhone(value: string) {
-  return /^\+?[\d\s-]+$/.test(value.trim()) && value.replace(/\D/g, "").length >= 7;
+  const trimmed = value.trim();
+  return /^\+?[\d\s-]+$/.test(trimmed) && trimmed.length >= 10 && trimmed.length <= 15;
 }
 
 function validateField(field: FieldDef, raw: string): string | null {
