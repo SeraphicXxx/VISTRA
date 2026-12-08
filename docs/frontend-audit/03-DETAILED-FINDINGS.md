@@ -180,7 +180,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 **Assessment:** This is a well-implemented data access layer. The token refresh deduplication (`refreshPromise`) prevents concurrent refresh races.
 
-**Evidence:** `axios_client.ts` lines 54-143.
+**Evidence:** `axios_client.ts` lines 54-142.
 
 ---
 
@@ -439,7 +439,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 **Potential Consequence:** A staff user could modify localStorage to appear as a patient and access patient routes. However, backend APIs enforce actual authorization, so data exposure is limited.
 
-**Evidence:** `SessionManager.ts` lines 119-121: `return /^\d{8}-[SFA]$/i.test(userId.trim());`
+**Evidence:** `SessionManager.ts` line 121: `return /^\d{8}-[SFA]$/i.test(userId.trim());` (inside `isPatientLike()`, lines 114-124)
 
 **Recommended Improvement:** Rely on the `role` field from the JWT/user object stored in session, not on ID pattern inference. Use ID pattern only as a fallback for legacy sessions.
 
@@ -607,7 +607,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 **Category:** Error handling  
 **Affected Files:** `../../frontend/src/api/attachments.api.ts`
 
-**Observed Implementation:** `downloadAttachment` (lines 88-106) has a `catch` block with comment `// error reported by caller` but does not actually report or rethrow the error.
+**Observed Implementation:** `downloadAttachment` (lines 88-105) has a `catch` block with comment `// error reported by caller` but does not actually report or rethrow the error.
 
 **Problem:** Download failures are silently ignored. The user gets no feedback if a download fails.
 
