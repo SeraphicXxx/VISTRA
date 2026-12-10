@@ -8,7 +8,7 @@ Ordering rule: **anything that is currently broken or exploitable goes first**; 
 
 ## Phase 1 — Stop the Bleeding (days)
 
-### Task 1.1 — Fix the vital-signs `NameError`
+### Task 1.1 — Fix the vital-signs `NameError` — **DONE (2026-12-09)**
 
 **Closes:** B01
 **Files:** `backend/app/routes/vital_signs.py`
@@ -16,9 +16,12 @@ Ordering rule: **anything that is currently broken or exploitable goes first**; 
 **Dependencies:** none
 **Risk:** LOW — one import; the handlers already assume the function exists.
 **Acceptance criteria:**
-- `ruff check app --select F821` reports zero findings
-- `GET /api/v1/vital-signs/patient/{id}` and `/latest` return 200 for an approved patient and 403 for a staff account on a mismatched patient id
-- The two routes now have at least one request each in the Postman collection
+- [x] `ruff check app --select F821` reports zero findings
+- [x] Both handlers raise HTTP 403 on a patient-scope mismatch (checked by calling them directly)
+- [ ] `GET /api/v1/vital-signs/patient/{id}` and `/latest` return 200 for an approved patient (needs a live session)
+- [ ] The two routes now have at least one request each in the Postman collection
+
+**Done:** the import was added at `routes/vital_signs.py:16`. Two acceptance items remain open and are carried into Task 1.4 / Postman work.
 
 ---
 
@@ -52,7 +55,7 @@ Ordering rule: **anything that is currently broken or exploitable goes first**; 
 
 ---
 
-### Task 1.4 — Turn the lint/import checks on
+### Task 1.4 — Turn the lint/import checks on — **PARTLY DONE (2026-12-09)**
 
 **Closes:** B04 (first slice), B15, B18
 **Files:** `backend/ruff.toml` (new), `backend/app/services/patient.py`, `.github/workflows/postman.yaml`
@@ -63,6 +66,9 @@ Ordering rule: **anything that is currently broken or exploitable goes first**; 
 - `ruff check app` → 0 findings with `select = ["E","F"]`
 - CI fails on a deliberately introduced `F821`
 - CI succeeds on `main`
+
+**Progress — new `ruff F821` CI gate.** The first slice of the CI job is live. `.github/workflows/postman.yaml` has a second job, `lint-undefined-names`, that installs `ruff==0.9.0` and runs `ruff check app --select F821` in `backend/`, with no `continue-on-error`. It fails the push on any undefined name, so B01 cannot recur. This slice does not need secrets and does not touch source.
+**Still to do:** add `backend/ruff.toml`, clear the remaining 28 findings (17 E402, 8 F401, 2 F841, 1 F811), then widen the CI selector to `--select E,F` and add `python -c "import app.main"`.
 
 ---
 

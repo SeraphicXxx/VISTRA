@@ -126,7 +126,7 @@ Documented invariants that the code follows:
 - Missing permissions row = denial
 - `get_patient_scope` (approved only) vs `get_patient_scope_any_status` (used solely by `GET /patients/registration-status`)
 
-Two places deviate from the model: attachments are gated on `medical` only, and `vital-signs` has no module gate at all (B09). The vital-signs router also calls `enforce_patient_scope` **without importing it** (B01).
+Two places deviate from the model: attachments are gated on `medical` only, and `vital-signs` has no module gate at all (B09). The vital-signs router also called `enforce_patient_scope` **without importing it** (B01) — fixed 2026-12-09.
 
 ## 5. Service-Role Boundary
 

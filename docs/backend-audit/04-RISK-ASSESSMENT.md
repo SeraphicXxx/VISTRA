@@ -26,7 +26,9 @@ The two closest candidates were considered and downgraded with reasons:
 
 ## HIGH Findings (4)
 
-### B01 — Vital-signs endpoints raise `NameError` (both patient read routes return 500)
+Severity here is the severity **as found**. One finding, B01, is now fixed; the counts below keep its original severity so they still match `03`. See the status note at the end of the section.
+
+### B01 — Vital-signs endpoints raise `NameError` (both patient read routes return 500) — **FIXED**
 
 **ID:** B01 · **Category:** Correctness · **Affected:** `routes/vital_signs.py`
 **Problem:** `enforce_patient_scope` is called at lines 60 and 71 but only `get_patient_scope` is imported (line 16).
@@ -34,6 +36,12 @@ The two closest candidates were considered and downgraded with reasons:
 **Evidence:** `ruff check app` → `F821 Undefined name 'enforce_patient_scope'` ×2 at those lines. `import app.main` succeeds, so only lint or a real request catches it.
 **Confirm at runtime?** No — the `NameError` is guaranteed once the handler executes.
 **Priority:** HIGH · **Complexity:** LOW
+**Status:** **FIXED (2026-12-09).** `routes/vital_signs.py:16` imports `enforce_patient_scope`; `ruff check app --select F821` is clean; both handlers return 403 on a scope mismatch instead of raising `NameError`.
+**Residual risk:** no automated request covers a successful 200 read of either route (roadmap Task 1.1). B04 remains open, so regressions in route bodies are still not caught beyond the F821 gate.
+
+### B01 status note — new CI gate
+
+A CI job `lint-undefined-names` in `.github/workflows/postman.yaml` now runs `ruff check app --select F821` on every push, with ruff pinned to `0.9.0` and no `continue-on-error`. This class of defect (undefined name in a handler) can no longer reach `main` unnoticed. It does not replace B04: endpoint bodies are still not executed in CI.
 
 ### B02 — Patient default password is surname + last 4 digits of the patient ID
 
@@ -152,7 +160,7 @@ The two closest candidates were considered and downgraded with reasons:
 **ID:** B15 · **Category:** Maintainability · **Affected:** `services/patient.py`, plus 8 unused imports across the package
 **Problem:** Imports continue after `logger = ...`; unused imports suggest unfinished refactors (e.g. `Client`/`get_supabase_for_user` in `dependencies/audit.py`).
 **Impact:** Noisy module headers, and lint cannot be made a CI gate without a cleanup pass first.
-**Evidence:** `ruff check app` → 30 errors (17 E402, 8 F401, 2 F821, 2 F841, 1 F811); 10 auto-fixable.
+**Evidence:** `ruff check app` → 30 errors at audit time (17 E402, 8 F401, 2 F821, 2 F841, 1 F811); 10 auto-fixable. Now 28 after the B01 fix.
 **Priority:** LOW · **Complexity:** LOW
 
 ### B17 — Dead repository methods and one lowercase table name
@@ -239,7 +247,7 @@ The two closest candidates were considered and downgraded with reasons:
 
 ## Top 5 Risks by Impact
 
-1. **B01** — a shipped feature (patient vital-sign readings) is down for every user, and nothing in CI can detect that class of defect
+1. ~~**B01** — a shipped feature (patient vital-sign readings) is down for every user~~ — fixed 2026-12-09; a new `ruff F821` CI gate covers this defect class
 2. **B02** — derivable patient credentials put medical records one guess away for anyone who knows a student ID and surname
 3. **B03** — the clinic's mail account can be weaponised by an anonymous caller
 4. **B04** — no regression safety net for 72 endpoints, which is why 1–3 are possible

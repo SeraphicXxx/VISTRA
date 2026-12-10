@@ -203,8 +203,8 @@ backend/
 
 | Tool | Configured? | Evidence |
 |---|---|---|
-| `ruff` | Installed, **no config file**, not in CI | `ruff check app` → **30 errors** (17 E402, 8 F401, 2 F821, 2 F841, 1 F811) |
+| `ruff` | Installed, **no config file**; `F821` is now a CI gate | `ruff check app` → **28 errors** (17 E402, 8 F401, 2 F841, 1 F811) after B01 was fixed; `ruff check app --select F821` is clean |
 | `mypy` | Installed, no config, not in CI | `.mypy_cache/` present; no `mypy.ini`/`pyproject.toml` |
 | `pytest` | **Not installed** | absent from `requirements.txt`, no `pytest.ini`/`conftest.py` |
-| CI | Only one active job | `.github/workflows/postman.yaml` → `guard-service-role`; the lint/typecheck/API-test steps are commented out |
+| CI | Two active jobs | `.github/workflows/postman.yaml` → `guard-service-role` and `lint-undefined-names` (`ruff check app --select F821`); the mypy and API-test steps are still commented out |
 | Typecheck gate | none | `app.main` imports cleanly (`24 routes`, version `5.1.0`), but import success does not exercise route bodies — hence B01 slipped through |

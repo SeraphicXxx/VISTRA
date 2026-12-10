@@ -4,6 +4,8 @@
 
 **Verification tools used:** direct file reads, `ruff 0.9.0` (`ruff check app` → 30 errors), `import app.main` (24 routes, version `5.1.0`), `git check-ignore`, and `.github/workflows/postman.yaml` inspection.
 
+**Status update (2026-12-09):** B01 is **fixed**. A CI gate for `ruff F821` now runs on every push. See the B01 entry and the status note in `04-RISK-ASSESSMENT.md`.
+
 ---
 
 ## 3.1 Correctness
@@ -21,6 +23,13 @@
 **Recommended:** Import `enforce_patient_scope` from `app.services.access` and add a smoke request per route to CI.
 
 **Priority:** HIGH · **Complexity:** LOW
+
+**Status: FIXED (2026-12-09).**
+
+- `backend/app/routes/vital_signs.py:16` now reads `from app.services.access import enforce_patient_scope, get_patient_scope`.
+- Verified: `ruff check app --select F821` → `All checks passed!`. Both handlers were called with a mismatched `scope` and now raise HTTP 403 instead of `NameError`.
+- Guard added: a new CI job `lint-undefined-names` in `.github/workflows/postman.yaml` runs `ruff check app --select F821` (ruff pinned to `0.9.0`, no `continue-on-error`). Any future undefined name fails the push.
+- Still open: no request in the Postman collection hits the two routes yet (roadmap Task 1.1), so a successful 200 read is not covered by an automated test.
 
 ---
 
@@ -74,13 +83,15 @@ Plus `_notify_registration_review` sends synchronous SMTP from a background task
 **Observed:**
 - `backend/tests/` contains 4 scripts (`demo.py`, `model_dump_test.py`, `test_login.py`, `test_signup.py`, 225 lines total) that call a **live** Supabase project with hardcoded credentials and contain no assertions.
 - `requirements.txt` has no test dependency; there is no `pytest.ini`, `conftest.py`, or `tests/test_*.py` using pytest fixtures.
-- `.github/workflows/postman.yaml` has exactly one active job, `guard-service-role`. The `automated-api-tests` job (install deps, `ruff check`, `mypy`, start uvicorn, run Postman collections) is entirely commented out.
+- At audit time `.github/workflows/postman.yaml` had exactly one active job, `guard-service-role`. A second job, `lint-undefined-names`, now runs `ruff check app --select F821`. The `automated-api-tests` job (install deps, `ruff check`, `mypy`, start uvicorn, run Postman collections) is entirely commented out.
 
 **Problem:** Nothing executes the 72 endpoint bodies in CI. The only automated check is a grep for `supabase_admin`.
 
 **Consequence:** B01 shipped despite `ruff` detecting it in one command; regressions in auth scopes or cascade deletes cannot be caught before deployment; refactoring has no safety net.
 
 **Recommended:** Add `pytest` + `pytest-asyncio` + `httpx.ASGITransport` with the Supabase client overridden by a fake repository layer; add one happy-path and one authz-denial test per router; re-enable a CI job that at minimum runs `ruff check --select F821,E9` and `python -c "import app.main"`.
+
+**Partial fix (2026-12-09):** the F821 half of that recommendation is live. A CI job `lint-undefined-names` in `.github/workflows/postman.yaml` runs `ruff check app --select F821` and fails the build on any undefined name. Endpoint bodies are still not executed in CI, so B04 stays open.
 
 **Priority:** HIGH · **Complexity:** MEDIUM
 

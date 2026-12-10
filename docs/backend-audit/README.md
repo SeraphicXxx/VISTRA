@@ -42,7 +42,7 @@ The skeleton is good and clearly deliberate: the layer boundaries are real, the 
 
 | Weakness | Severity | Finding |
 |---|---|---|
-| `NameError` in vital-signs routes (both patient endpoints 500) | HIGH | B01 |
+| `NameError` in vital-signs routes (both patient endpoints 500) — **fixed 2026-12-09**, now gated in CI by `ruff F821` | HIGH | B01 |
 | Predictable default patient password, emailed in plaintext | HIGH | B02 |
 | Unauthenticated, unthrottled email send endpoint | HIGH | B03 |
 | No automated tests; CI test/lint jobs disabled | HIGH | B04 |
