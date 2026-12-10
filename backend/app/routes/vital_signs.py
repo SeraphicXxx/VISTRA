@@ -13,7 +13,7 @@ from app.database.database_client import get_supabase_for_user
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
 from app.schemas.vital_signs import CreateVitalSignsRequest, UpdateVitalSignsRequest
-from app.services.access import get_patient_scope
+from app.services.access import enforce_patient_scope, get_patient_scope
 from app.services.audit import log_audit, resolve_actor_id
 from app.dependencies.audit import get_audit_batch_id
 from app.config.security import get_current_user
