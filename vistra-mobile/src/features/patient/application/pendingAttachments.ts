@@ -14,6 +14,7 @@ const FOLDER = "pending-attachments";
 const MANIFEST = "pending.json";
 
 let cache: PendingAttachment[] | null = null;
+let loading: Promise<PendingAttachment[]> | null = null;
 
 const folder = () => new Directory(Paths.document, FOLDER);
 const manifest = () => new File(folder(), MANIFEST);
@@ -33,46 +34,58 @@ function writeAll(files: PendingAttachment[]) {
 
 /** Deletes copied files that no manifest entry points at any more. */
 function pruneOrphans(files: PendingAttachment[]) {
-  const dir = folder();
-  if (!dir.exists) return;
+  try {
+    const dir = folder();
+    if (!dir.exists) return;
 
-  const keep = new Set(files.map((entry) => new File(entry.uri).name));
+    const keep = new Set(files.map((entry) => new File(entry.uri).name));
 
-  for (const item of dir.list()) {
-    if (!(item instanceof File) || item.name === MANIFEST || keep.has(item.name)) {
-      continue;
+    for (const item of dir.list()) {
+      if (!(item instanceof File) || item.name === MANIFEST || keep.has(item.name)) {
+        continue;
+      }
+
+      try {
+        item.delete();
+      } catch {
+        // A file that cannot be deleted now can be removed on a later load.
+      }
     }
-
-    try {
-      item.delete();
-    } catch {
-      // A file that cannot be deleted now can be removed on a later load.
-    }
+  } catch {
+    // Failing to clean up must not hide the entries that did load.
   }
+}
+
+async function loadAll(): Promise<PendingAttachment[]> {
+  try {
+    const file = manifest();
+
+    if (!file.exists) {
+      cache = [];
+    } else {
+      const parsed = JSON.parse(await file.text()) as PendingAttachment[];
+
+      // Ignore entries whose file is gone, so no dead retry is shown. The next
+      // write drops them from the manifest.
+      cache = parsed.filter((entry) => new File(entry.uri).exists);
+    }
+  } catch {
+    cache = [];
+    return cache;
+  }
+
+  // Cleanup runs here, before any staging call can copy a new file, and no
+  // other load can run at the same time.
+  pruneOrphans(cache);
+  return cache;
 }
 
 async function readAll(): Promise<PendingAttachment[]> {
   if (cache) return cache;
 
-  try {
-    const file = manifest();
-    if (!file.exists) {
-      cache = [];
-      pruneOrphans(cache);
-      return cache;
-    }
-
-    const parsed = JSON.parse(await file.text()) as PendingAttachment[];
-
-    // Ignore entries whose file is gone, so no dead retry is shown. The next
-    // write drops them from the manifest.
-    cache = parsed.filter((entry) => new File(entry.uri).exists);
-    pruneOrphans(cache);
-    return cache;
-  } catch {
-    cache = [];
-    return cache;
-  }
+  // Share one load (and one prune) between callers that start together.
+  loading ??= loadAll();
+  return loading;
 }
 
 export async function getPendingAttachments(
@@ -91,21 +104,23 @@ export async function stagePendingAttachments(
   appointmentId: number,
   files: AppointmentAttachmentDraft[]
 ): Promise<PendingAttachment[]> {
-  if (files.length === 0) return getPendingAttachments(appointmentId);
-
   const all = [...(await readAll())];
+  const fresh = files.filter(
+    (file) =>
+      !all.some(
+        (entry) =>
+          entry.appointmentId === appointmentId &&
+          entry.name === file.name &&
+          entry.size === file.size
+      )
+  );
+  if (fresh.length === 0) {
+    return all.filter((entry) => entry.appointmentId === appointmentId);
+  }
+
   const dir = ensureFolder();
-  let changed = false;
 
-  for (const file of files) {
-    const alreadyStaged = all.some(
-      (entry) =>
-        entry.appointmentId === appointmentId &&
-        entry.name === file.name &&
-        entry.size === file.size
-    );
-    if (alreadyStaged) continue;
-
+  for (const file of fresh) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const safeName = file.name.replace(/[^\w.-]+/g, "_");
     const destination = new File(dir, `${id}-${safeName}`);
@@ -120,14 +135,10 @@ export async function stagePendingAttachments(
     }
 
     all.push({ ...file, id, uri, appointmentId });
-    changed = true;
   }
 
-  if (changed) {
-    cache = all;
-    writeAll(all);
-  }
-
+  cache = all;
+  writeAll(all);
   return all.filter((entry) => entry.appointmentId === appointmentId);
 }
 
@@ -138,10 +149,15 @@ export async function stagePendingAttachments(
 export async function clearPendingAttachments(): Promise<void> {
   cache = [];
 
-  const dir = folder();
-  if (!dir.exists) return;
-
   try {
+    const dir = folder();
+    if (!dir.exists) return;
+
+    // Remove the index first: without it, a failed folder delete cannot bring
+    // the file names back, and the next load prunes the leftover files.
+    const file = manifest();
+    if (file.exists) file.delete();
+
     dir.delete();
   } catch {
     // Logout must continue even if the folder cannot be removed.
