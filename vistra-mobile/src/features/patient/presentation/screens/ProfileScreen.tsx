@@ -39,10 +39,11 @@ export default function ProfileScreen() {
   const medicalHistory = usePatientMedicalHistory();
   const familyHistory = usePatientFamilyHistory();
 
-  // Adjust to a tab passed by a new route, without an effect.
+  // Open a tab passed by a new route, without an effect. A route without a
+  // tab leaves the current tab open, as before.
   if (paramsTab !== lastParamsTab) {
     setLastParamsTab(paramsTab);
-    setActiveTab(paramsTab);
+    if (paramsTab) setActiveTab(paramsTab);
   }
 
   const handleLogout = () => {
