@@ -11,14 +11,15 @@ import {
   type AppointmentSort,
   type Filter,
 } from "@/features/patient/presentation/constants/appointmentsConfig";
-import type { PatientAppointment } from "@/features/patient/domain/models/appointment";
+import type {
+  AppointmentDraft,
+  PatientAppointment,
+} from "@/features/patient/domain/models/appointment";
 import type { MobileAppointment } from "@/features/patient/data/api/patientService";
-import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator } from "react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import {
   useCreateAppointment,
   usePatientAppointments,
@@ -78,7 +79,9 @@ export default function AppointmentsScreen() {
           visible: true,
           message:
             failedAttachments.length > 0
-              ? `Appointment requested, but these files could not be attached: ${failedAttachments.join(", ")}.`
+              ? `Appointment requested. These files did not upload: ${failedAttachments.join(
+                  ", "
+                )}. Open the appointment to retry.`
               : "Appointment requested. The clinic will confirm it shortly.",
         });
       },

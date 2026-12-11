@@ -5,15 +5,17 @@ import {
   FIT_TO_WORK_TYPE,
   TIME_SLOTS,
 } from "@/features/patient/presentation/constants/booking";
-import {
-  MAX_ATTACHMENT_BYTES,
-  type AppointmentAttachmentDraft,
-  type AppointmentDraft,
+import type {
+  AppointmentAttachmentDraft,
+  AppointmentDraft,
 } from "@/features/patient/domain/models/appointment";
+import {
+  pickAttachmentImages,
+  pickAttachmentPdf,
+  type AttachmentPickResult,
+} from "@/features/patient/application/pickAttachments";
 import { appointmentsStyles as styles } from "@/features/patient/presentation/styles/appointments.styles";
 import { Ionicons } from "@expo/vector-icons";
-import * as DocumentPicker from "expo-document-picker";
-import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
@@ -37,64 +39,15 @@ export function NewAppointmentForm({
   const canSubmit = Boolean(type && time);
   const isFitToWork = type === FIT_TO_WORK_TYPE;
 
-  const addAttachments = (files: AppointmentAttachmentDraft[]) => {
-    const tooLarge = files.filter(
-      (file) => file.size !== undefined && file.size > MAX_ATTACHMENT_BYTES
-    );
-
-    setAttachments((prev) => [
-      ...prev,
-      ...files.filter(
-        (file) => file.size === undefined || file.size <= MAX_ATTACHMENT_BYTES
-      ),
-    ]);
-
-    if (tooLarge.length > 0) {
-      Alert.alert("File too large", "Attachments must be 10 MB or smaller.");
-    }
-  };
-
-  const pickImages = async () => {
+  const addAttachments = async (pick: () => Promise<AttachmentPickResult>) => {
     try {
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsMultipleSelection: true,
-        quality: 0.7,
-      });
+      const { accepted, rejected } = await pick();
 
-      if (picked.canceled) return;
+      if (rejected > 0) {
+        Alert.alert("File too large", "Attachments must be 10 MB or smaller.");
+      }
 
-      addAttachments(
-        picked.assets.map((asset, index) => ({
-          uri: asset.uri,
-          name: asset.fileName ?? `photo-${Date.now()}-${index}.jpg`,
-          mimeType: asset.mimeType ?? "image/jpeg",
-          size: asset.fileSize,
-        }))
-      );
-    } catch {
-      Alert.alert("Could not open photos", "Please try again.");
-    }
-  };
-
-  const pickPdf = async () => {
-    try {
-      const picked = await DocumentPicker.getDocumentAsync({
-        type: "application/pdf",
-        multiple: true,
-        copyToCacheDirectory: true,
-      });
-
-      if (picked.canceled) return;
-
-      addAttachments(
-        picked.assets.map((asset) => ({
-          uri: asset.uri,
-          name: asset.name,
-          mimeType: asset.mimeType ?? "application/pdf",
-          size: asset.size,
-        }))
-      );
+      setAttachments((prev) => [...prev, ...accepted]);
     } catch {
       Alert.alert("Could not open files", "Please try again.");
     }
@@ -218,11 +171,17 @@ export function NewAppointmentForm({
           </Text>
 
           <View style={styles.attachActions}>
-            <Pressable onPress={pickImages} style={styles.attachButton}>
+            <Pressable
+              onPress={() => void addAttachments(pickAttachmentImages)}
+              style={styles.attachButton}
+            >
               <Ionicons name="image-outline" size={16} color={brand.primaryDark} />
               <Text style={styles.attachButtonText}>Photo</Text>
             </Pressable>
-            <Pressable onPress={pickPdf} style={styles.attachButton}>
+            <Pressable
+              onPress={() => void addAttachments(pickAttachmentPdf)}
+              style={styles.attachButton}
+            >
               <Ionicons
                 name="document-text-outline"
                 size={16}
