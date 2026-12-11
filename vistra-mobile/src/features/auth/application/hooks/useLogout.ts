@@ -1,10 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
 import { authService } from "@/features/auth/data/api/authService";
 import { clearTokens } from "@/core/infrastructure/storage/secureTokenStore";
+import { clearPendingAttachments } from "@/features/patient/application/pendingAttachments";
 import { queryClient } from "@/app/_layout";
 import { router } from "expo-router";
 import { ROUTES } from "@/core/infrastructure/config/routes";
 import { ServiceError } from "@/core/infrastructure/serviceHelpers";
+
+async function resetLocalSession() {
+  await clearTokens();
+  await clearPendingAttachments();
+  queryClient.clear();
+  router.replace(ROUTES.public.login);
+}
 
 /**
  * Logout hook.
@@ -27,16 +35,12 @@ export function useLogout() {
       return result;
     },
     onSuccess: async () => {
-      await clearTokens();
-      queryClient.clear();
-      router.replace(ROUTES.public.login);
+      await resetLocalSession();
     },
     onError: async () => {
       // Backend logout failed — still clear everything locally so the
       // session cannot remain stranded.
-      await clearTokens();
-      queryClient.clear();
-      router.replace(ROUTES.public.login);
+      await resetLocalSession();
     },
   });
 }

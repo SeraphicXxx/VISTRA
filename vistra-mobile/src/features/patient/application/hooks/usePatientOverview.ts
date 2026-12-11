@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   patientService,
   mapBackendAppointment,
-  type MobileAppointment,
   type BackendAppointment,
   type BackendVitalSigns,
   type DentalRecordDetail,
@@ -16,8 +15,11 @@ import { getStoredUserId } from "@/core/infrastructure/storage/secureTokenStore"
 import { assertSuccess } from "@/features/patient/application/assertSuccess";
 import { toScheduledRange } from "@/features/patient/application/appointmentSchedule";
 import { attachmentService } from "@/features/patient/data/api/attachmentService";
-import type { AppointmentDraft } from "@/features/patient/domain/models/appointment";
-
+import { stagePendingAttachments } from "@/features/patient/application/pendingAttachments";
+import type {
+  AppointmentAttachmentDraft,
+  AppointmentDraft,
+} from "@/features/patient/domain/models/appointment";
 export function usePatientAppointments() {
   return useQuery({
     queryKey: ["patient", "appointments"],
@@ -65,12 +67,23 @@ export function useCreateAppointment() {
       // Attachments need the appointment id, so they follow the create.
       // A failed upload must not lose the appointment that was just booked.
       const failedAttachments: string[] = [];
+      const failedDrafts: AppointmentAttachmentDraft[] = [];
       for (const file of draft.attachments ?? []) {
         const uploadResult = await attachmentService.uploadAppointmentAttachment({
           ...file,
           appointmentId: appointment.id,
         });
-        if (!uploadResult.success) failedAttachments.push(file.name);
+        if (!uploadResult.success) {
+          failedAttachments.push(file.name);
+          failedDrafts.push(file);
+        }
+      }
+
+      // Keep the files so the detail screen can offer a retry after the toast.
+      try {
+        await stagePendingAttachments(appointment.id, failedDrafts);
+      } catch {
+        // Losing a retry copy must not fail a booking that already exists.
       }
 
       return { appointment, failedAttachments };
@@ -110,20 +123,20 @@ export function usePatientMedicalDentalSummary() {
     queryFn: async () => {
       const result = await patientService.getMedicalDentalSummary();
       const data = assertSuccess<{
-        medical: Array<{
+        medical: {
           id: number | string;
           date: string;
           title: string;
           notes?: string | null;
           provider?: string | null;
-        }>;
-        dental: Array<{
+        }[];
+        dental: {
           id: number | string;
           date: string;
           title: string;
           notes?: string | null;
           provider?: string | null;
-        }>;
+        }[];
       }>(result as any);
 
       const medical: RecentVisit[] = (data.medical ?? []).map((m) => ({

@@ -24,6 +24,14 @@ export type UploadAppointmentAttachmentInput = AppointmentAttachmentDraft & {
 };
 
 export const attachmentService = {
+  getMyAttachments: handleServiceErrors<[], AttachmentRecord[]>(async () => {
+    const { data } = await apiClient<{
+      success: boolean;
+      data: AttachmentRecord[];
+    }>(API_ENDPOINTS.attachment.get_my);
+    return data.data;
+  }),
+
   getAppointmentAttachments: handleServiceErrors<[number], AttachmentRecord[]>(
     async (appointmentId) => {
       const { data } = await apiClient<{

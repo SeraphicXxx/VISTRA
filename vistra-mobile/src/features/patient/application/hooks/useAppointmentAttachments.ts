@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_ENDPOINTS, getApiUrl } from "@/core/infrastructure/config/apiConfig";
 import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 import { getStoredAccessToken } from "@/core/infrastructure/storage/secureTokenStore";
@@ -6,9 +6,20 @@ import {
   attachmentService,
   type AttachmentRecord,
 } from "@/features/patient/data/api/attachmentService";
+import type { AppointmentAttachmentDraft } from "@/features/patient/domain/models/appointment";
 import { assertSuccess } from "@/features/patient/application/assertSuccess";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+
+export function usePatientAttachments() {
+  return useQuery({
+    queryKey: ["patient", "attachments"],
+    queryFn: async () => {
+      const result = await attachmentService.getMyAttachments();
+      return assertSuccess<AttachmentRecord[]>(result as any);
+    },
+  });
+}
 
 export function useAppointmentAttachments(appointmentId?: string) {
   return useQuery({
@@ -20,6 +31,40 @@ export function useAppointmentAttachments(appointmentId?: string) {
 
       const result = await attachmentService.getAppointmentAttachments(numericId);
       return assertSuccess<AttachmentRecord[]>(result as any);
+    },
+  });
+}
+
+/**
+ * Uploads files to an existing appointment. Each failure is collected so the
+ * caller can keep the file for a retry instead of losing it.
+ */
+export function useUploadAppointmentAttachments(appointmentId?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (files: AppointmentAttachmentDraft[]) => {
+      const numericId = Number(appointmentId);
+      if (!Number.isFinite(numericId)) {
+        throw new ServiceError("Appointment not found.");
+      }
+
+      const failed: AppointmentAttachmentDraft[] = [];
+      for (const file of files) {
+        const result = await attachmentService.uploadAppointmentAttachment({
+          ...file,
+          appointmentId: numericId,
+        });
+        if (!result.success) failed.push(file);
+      }
+
+      return failed;
+    },
+    onSuccess: () => {
+      // Prefix key: refreshes the appointment list and the results tab.
+      void queryClient.invalidateQueries({
+        queryKey: ["patient", "attachments"],
+      });
     },
   });
 }
