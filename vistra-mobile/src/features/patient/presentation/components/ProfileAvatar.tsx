@@ -21,23 +21,18 @@ const initialsOf = (name: string) =>
  * picture exists (404), the image fails to load, or the token is unavailable.
  */
 export function ProfileAvatar({ name, initialsStyle }: ProfileAvatarProps) {
-  const picture = useProfilePictureSource();
+  const data = useProfilePictureSource().data;
   const [failedVersion, setFailedVersion] = useState<number | null>(null);
 
   // A new version means a new upload, so a failed image gets another try.
-  const showImage = Boolean(picture.data) && failedVersion !== picture.data?.version;
-
-  if (picture.data && showImage) {
+  if (data && failedVersion !== data.version) {
     return (
       <Image
-        source={{
-          uri: `${picture.data.uri}?v=${picture.data.version}`,
-          headers: picture.data.headers,
-        }}
+        source={{ uri: `${data.uri}?v=${data.version}`, headers: data.headers }}
         style={styles.image}
         contentFit="cover"
         transition={200}
-        onError={() => setFailedVersion(picture.data?.version ?? null)}
+        onError={() => setFailedVersion(data.version)}
       />
     );
   }
