@@ -13,9 +13,6 @@ type VitalsQrScannerProps = {
 
 export function VitalsQrScanner({ visible, onClose, onScanned }: VitalsQrScannerProps) {
   const insets = useSafeAreaInsets();
-  const [scanning, setScanning] = useState(false);
-  const [qrValue, setQrValue] = useState<string | null>(null);
-  const [qrType, setQrType] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [hasScanned, setHasScanned] = useState(false);
   const [toastVisible, setToastVisible] = useState(visible);
@@ -41,9 +38,6 @@ export function VitalsQrScanner({ visible, onClose, onScanned }: VitalsQrScanner
     (result: BarcodeScanningResult) => {
       if (hasScanned) return;
       setHasScanned(true);
-      setQrValue(result.data);
-      setQrType(result.type);
-      setScanning(false);
 
       // QR scanned successfully — payload passed to caller for validation
       onScanned?.(result.data);

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { VitalsRow } from "@/features/patient/presentation/components/overview/VitalsRow";
 import { VitalsQrScanner } from "@/features/patient/presentation/components/scanner/VitalsQrScanner";
-import { parseVitalsQr, mapVistraVitalsToVitalSigns, type VistraVitalsQR } from "@/features/patient/data/api/vitalsService";
+import { parseVitalsQr, mapVistraVitalsToVitalSigns } from "@/features/patient/data/api/vitalsService";
 import { router } from "expo-router";
 import { ROUTES } from "@/core/infrastructure/config/routes";
 import { usePatientLatestVitalSigns } from "@/features/patient/application/hooks/usePatientOverview";
