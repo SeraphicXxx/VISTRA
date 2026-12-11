@@ -8,7 +8,12 @@ import { ROUTES } from "@/core/infrastructure/config/routes";
 import { ServiceError } from "@/core/infrastructure/serviceHelpers";
 
 async function resetLocalSession() {
-  await clearTokens();
+  try {
+    await clearTokens();
+  } catch {
+    // A token store failure must not stop the rest of the cleanup.
+  }
+
   await clearPendingAttachments();
   queryClient.clear();
   router.replace(ROUTES.public.login);
