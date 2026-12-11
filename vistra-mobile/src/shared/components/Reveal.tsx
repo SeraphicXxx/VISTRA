@@ -32,14 +32,13 @@ export function Reveal({
 
   useFocusEffect(play);
 
-  const opacity = progress;
   const translateY = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [distance, 0],
   });
 
   return (
-    <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>
+    <Animated.View style={[{ opacity: progress, transform: [{ translateY }] }, style]}>
       {children}
     </Animated.View>
   );
