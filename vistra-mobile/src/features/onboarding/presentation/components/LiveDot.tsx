@@ -1,5 +1,5 @@
 import { brand } from "@/shared/constants/theme";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 
 const CORE_SIZE = 8;
@@ -10,7 +10,7 @@ type LiveDotProps = {
 };
 
 export function LiveDot({ color = brand.primary }: LiveDotProps) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const loop = Animated.loop(

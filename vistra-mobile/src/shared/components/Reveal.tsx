@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { Animated, Easing, StyleProp, ViewStyle } from "react-native";
 
 type RevealProps = {
@@ -17,7 +17,7 @@ export function Reveal({
   distance = 16,
   style,
 }: RevealProps) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   const play = useCallback(() => {
     progress.setValue(0);

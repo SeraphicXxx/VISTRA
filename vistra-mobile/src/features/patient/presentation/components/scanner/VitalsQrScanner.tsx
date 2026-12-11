@@ -18,15 +18,18 @@ export function VitalsQrScanner({ visible, onClose, onScanned }: VitalsQrScanner
   const [qrType, setQrType] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [hasScanned, setHasScanned] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
+  const [toastVisible, setToastVisible] = useState(visible);
+  const [wasVisible, setWasVisible] = useState(visible);
   const cannotAskAgain = Boolean(permission && !permission.granted && !permission.canAskAgain);
 
-  useEffect(() => {
+  // Reset for each new scan, without an effect that sets state.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setHasScanned(false);
       setToastVisible(true);
     }
-  }, [visible]);
+  }
 
   useEffect(() => {
     if (visible && permission && !permission.granted && permission.canAskAgain) {

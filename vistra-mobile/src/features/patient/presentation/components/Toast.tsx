@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -12,10 +12,13 @@ type ToastProps = {
 };
 
 export function Toast({ message, visible, onHide, durationMs = 3000 }: ToastProps) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(SHIFT)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateY] = useState(() => new Animated.Value(SHIFT));
   const onHideRef = useRef(onHide);
-  onHideRef.current = onHide;
+
+  useEffect(() => {
+    onHideRef.current = onHide;
+  });
 
   useEffect(() => {
     if (!visible) return;

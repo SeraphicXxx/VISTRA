@@ -1,4 +1,4 @@
-import { ComponentProps, useEffect, useState } from "react";
+import { ComponentProps, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { VitalsRow } from "@/features/patient/presentation/components/overview/VitalsRow";
@@ -14,16 +14,17 @@ interface VitalsTabProps {
 }
 
 export function VitalsTab({ vitals: propVitals, autoScan }: VitalsTabProps) {
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(Boolean(autoScan));
+  const [lastAutoScan, setLastAutoScan] = useState(Boolean(autoScan));
   const { data: latestVitals, isLoading } = usePatientLatestVitalSigns();
 
   const vitals = latestVitals ?? propVitals ?? null;
 
-  useEffect(() => {
-    if (autoScan) {
-      setIsScannerOpen(true);
-    }
-  }, [autoScan]);
+  // Open on a new scan request without an effect that sets state.
+  if (Boolean(autoScan) !== lastAutoScan) {
+    setLastAutoScan(Boolean(autoScan));
+    if (autoScan) setIsScannerOpen(true);
+  }
 
   const handleScanned = (value: string) => {
     try {

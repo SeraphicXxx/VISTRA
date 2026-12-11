@@ -57,22 +57,22 @@ export type PatientProfileSummary = {
  */
 export type MedicalDentalSummary = {
   patient_id: string;
-  medical: Array<{
+  medical: {
     id: number;
     date: string;
     title: string;
     notes?: string | null;
     staff_id?: string | null;
     provider?: string | null;
-  }>;
-  dental: Array<{
+  }[];
+  dental: {
     id: number;
     date: string;
     title: string;
     notes?: string | null;
     staff_id?: string | null;
     provider?: string | null;
-  }>;
+  }[];
   [key: string]: unknown;
 };
 

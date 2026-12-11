@@ -1,5 +1,5 @@
 import { brand } from "@/shared/constants/theme";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 
 const LOGO_NO_TEXT = require("../../../assets/images/logonotext.png");
@@ -29,15 +29,15 @@ export function AnimatedSplash({
   finalHold = 1000,
   revealDuration = 1700,
 }: AnimatedSplashProps) {
-  const iconOpacity = useRef(new Animated.Value(0)).current;
-  const iconScale = useRef(new Animated.Value(0.9)).current;
-  const iconX = useRef(new Animated.Value(0)).current;
-  const revealWidth = useRef(new Animated.Value(0)).current;
-  const beatA = useRef(new Animated.Value(0)).current;
-  const beatB = useRef(new Animated.Value(0)).current;
-  const abstractOpacity = useRef(new Animated.Value(0)).current;
-  const abstractDrift = useRef(new Animated.Value(0)).current;
-  const screenOpacity = useRef(new Animated.Value(1)).current;
+  const [iconOpacity] = useState(() => new Animated.Value(0));
+  const [iconScale] = useState(() => new Animated.Value(0.9));
+  const [iconX] = useState(() => new Animated.Value(0));
+  const [revealWidth] = useState(() => new Animated.Value(0));
+  const [beatA] = useState(() => new Animated.Value(0));
+  const [beatB] = useState(() => new Animated.Value(0));
+  const [abstractOpacity] = useState(() => new Animated.Value(0));
+  const [abstractDrift] = useState(() => new Animated.Value(0));
+  const [screenOpacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const beatPulse = Animated.sequence([

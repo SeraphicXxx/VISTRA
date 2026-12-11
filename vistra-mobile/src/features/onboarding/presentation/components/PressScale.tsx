@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Animated, Pressable, StyleProp, ViewStyle } from "react-native";
 
 type PressScaleProps = {
@@ -14,7 +14,7 @@ export function PressScale({
   scale = 0.96,
   style,
 }: PressScaleProps) {
-  const value = useRef(new Animated.Value(1)).current;
+  const [value] = useState(() => new Animated.Value(1));
 
   const animateTo = (toValue: number) => {
     Animated.spring(value, {

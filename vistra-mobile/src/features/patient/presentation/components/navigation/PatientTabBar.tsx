@@ -4,7 +4,7 @@ import { tabBarStyles as styles } from "@/features/patient/presentation/styles/t
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -43,7 +43,7 @@ export function PatientTabBar({ state, navigation }: TabBarProps) {
   );
 
   const itemWidth = (barWidth - BAR_PADDING * 2) / PATIENT_TABS.length;
-  const slide = useRef(new Animated.Value(activeIndex)).current;
+  const [slide] = useState(() => new Animated.Value(activeIndex));
 
   useEffect(() => {
     Animated.timing(slide, {

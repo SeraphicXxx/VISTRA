@@ -1,7 +1,7 @@
 import { AppHeader } from "@/features/patient/presentation/components/navigation/AppHeader";
 import { PatientTabBar } from "@/features/patient/presentation/components/navigation/PatientTabBar";
 import { Tabs, useSegments, router } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet } from "react-native";
 import {
   mapVistraVitalsToVitalSigns,
@@ -15,7 +15,7 @@ const TAB_SHIFT = 12;
 export default function PatientTabsLayout() {
   const segments = useSegments();
   const activeTab = segments.join("/");
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     progress.setValue(0);
