@@ -5,13 +5,27 @@ import type { AppointmentStatus } from "@/features/patient/domain/models/appoint
 import { usePatientAppointment } from "@/features/patient/application/hooks/usePatientOverview";
 import {
   useAppointmentAttachments,
-  useDownloadAttachment,
+  useUploadAppointmentAttachments,
 } from "@/features/patient/application/hooks/useAppointmentAttachments";
-import type { AttachmentRecord } from "@/features/patient/data/api/attachmentService";
+import {
+  pickAttachmentImages,
+  pickAttachmentPdf,
+  type AttachmentPickResult,
+} from "@/features/patient/application/pickAttachments";
+import {
+  getPendingAttachments,
+  removePendingAttachment,
+  stagePendingAttachments,
+  type PendingAttachment,
+} from "@/features/patient/application/pendingAttachments";
+import { AttachmentRow } from "@/features/patient/presentation/components/attachments/AttachmentRow";
+import { useAttachmentOpener } from "@/features/patient/presentation/hooks/useAttachmentOpener";
+import { attachmentStyles } from "@/features/patient/presentation/styles/attachments.styles";
 import { appointmentDetailStyles as styles } from "@/features/patient/presentation/styles/appointmentDetail.styles";
 import { brand } from "@/shared/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -45,22 +59,114 @@ const STEP_INDEX: Record<AppointmentStatus, number> = {
 
 const DAY_MS = 86400000;
 
-const formatFileSize = (bytes: number): string =>
-  bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: appointment, isLoading } = usePatientAppointment(id);
   const attachments = useAppointmentAttachments(id);
-  const download = useDownloadAttachment();
+  const { open: openAttachment, isOpening } = useAttachmentOpener();
+  const upload = useUploadAppointmentAttachments(id);
+  const [pending, setPending] = useState<PendingAttachment[]>([]);
 
-  const openAttachment = (file: AttachmentRecord) => {
-    download.mutate(file, {
+  useEffect(() => {
+    const numericId = Number(id);
+    if (!Number.isFinite(numericId)) return;
+
+    let active = true;
+    void getPendingAttachments(numericId).then((files) => {
+      if (active) setPending(files);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const removePending = async (file: PendingAttachment) => {
+    const numericId = Number(id);
+    if (!Number.isFinite(numericId)) return;
+
+    try {
+      await removePendingAttachment(file.id);
+      setPending(await getPendingAttachments(numericId));
+    } catch {
+      Alert.alert("Could not remove file", "Please try again.");
+    }
+  };
+
+  const addFiles = async (pick: () => Promise<AttachmentPickResult>) => {
+    const numericId = Number(id);
+    if (!Number.isFinite(numericId)) return;
+
+    let result: AttachmentPickResult;
+    try {
+      result = await pick();
+    } catch {
+      Alert.alert("Could not open files", "Please try again.");
+      return;
+    }
+
+    if (result.rejected > 0) {
+      Alert.alert("File too large", "Attachments must be 10 MB or smaller.");
+    }
+    if (result.accepted.length === 0) return;
+
+    upload.mutate(result.accepted, {
+      onSuccess: async (failed) => {
+        if (failed.length === 0) return;
+
+        const names = failed.map((file) => file.name).join(", ");
+        let saved = false;
+
+        try {
+          setPending(await stagePendingAttachments(numericId, failed));
+          saved = true;
+        } catch {
+          saved = false;
+        }
+
+        Alert.alert(
+          "Some files did not upload",
+          saved
+            ? `${names} could not be uploaded. Tap Retry below to try again.`
+            : `${names} could not be uploaded or saved. Please add them again.`
+        );
+      },
       onError: (error) => {
         Alert.alert(
-          "Could not open file",
+          "Could not upload files",
+          error instanceof Error ? error.message : "Please try again."
+        );
+      },
+    });
+  };
+
+  const retryPending = (file: PendingAttachment) => {
+    const numericId = Number(id);
+    if (!Number.isFinite(numericId)) return;
+
+    upload.mutate([file], {
+      onSuccess: async (failed) => {
+        if (failed.length > 0) {
+          Alert.alert(
+            "Upload failed",
+            `Could not upload ${file.name}. Check your connection and try again.`
+          );
+          return;
+        }
+
+        try {
+          await removePendingAttachment(file.id);
+          setPending(await getPendingAttachments(numericId));
+        } catch {
+          Alert.alert(
+            "Uploaded, but not cleared",
+            "The file reached the clinic, but the retry entry could not be removed."
+          );
+        }
+      },
+      onError: (error) => {
+        Alert.alert(
+          "Upload failed",
           error instanceof Error ? error.message : "Please try again."
         );
       },
@@ -215,7 +321,12 @@ export default function AppointmentDetailScreen() {
 
         <Reveal delay={400} distance={14}>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Attachments</Text>
+            <View style={styles.attachTitleRow}>
+              <Text style={styles.cardTitle}>Attachments</Text>
+              {upload.isPending && (
+                <ActivityIndicator size="small" color={brand.primary} />
+              )}
+            </View>
 
             {attachments.isLoading ? (
               <ActivityIndicator color={brand.primaryDark} />
@@ -234,52 +345,93 @@ export default function AppointmentDetailScreen() {
                 </Pressable>
               )
             ) : attachments.data && attachments.data.length > 0 ? (
-              attachments.data.map((file) => {
-                const busy = download.isPending && download.variables?.id === file.id;
-
-                return (
-                  <Pressable
-                    key={file.id}
-                    onPress={() => openAttachment(file)}
-                    disabled={busy}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${file.file_name}`}
-                    style={styles.attachRow}
-                  >
-                    <Ionicons
-                      name={
-                        file.mime_type === "application/pdf"
-                          ? "document-text"
-                          : "image"
-                      }
-                      size={18}
-                      color={brand.primaryDark}
-                    />
-                    <View style={styles.attachBody}>
-                      <Text style={styles.attachName} numberOfLines={2}>
-                        {file.file_name}
-                      </Text>
-                      <Text style={styles.attachMeta}>
-                        {formatFileSize(file.file_size)}
-                      </Text>
-                    </View>
-                    {busy ? (
-                      <ActivityIndicator size="small" color={brand.primary} />
-                    ) : (
-                      <Ionicons
-                        name="download-outline"
-                        size={18}
-                        color={brand.textMuted}
-                      />
-                    )}
-                  </Pressable>
-                );
-              })
+              attachments.data.map((file) => (
+                <AttachmentRow
+                  key={file.id}
+                  file={file}
+                  onPress={openAttachment}
+                  busy={isOpening(file)}
+                />
+              ))
             ) : (
               <Text style={styles.attachEmpty}>
                 No attachments were uploaded for this appointment.
               </Text>
             )}
+
+            {pending.map((file) => {
+              const uploading =
+                upload.isPending && upload.variables?.[0]?.uri === file.uri;
+
+              return (
+                <View key={file.id} style={styles.pendingRow}>
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color="#c62828"
+                  />
+                  <View style={attachmentStyles.body}>
+                    <Text style={attachmentStyles.name} numberOfLines={1}>
+                      {file.name}
+                    </Text>
+                    <Text style={styles.pendingText}>Not uploaded</Text>
+                  </View>
+                  {uploading ? (
+                    <ActivityIndicator size="small" color={brand.primary} />
+                  ) : (
+                    <Pressable
+                      onPress={() => retryPending(file)}
+                      disabled={upload.isPending}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Retry uploading ${file.name}`}
+                      style={styles.retryButton}
+                    >
+                      <Text style={styles.retryText}>Retry</Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    onPress={() => void removePending(file)}
+                    disabled={upload.isPending}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${file.name}`}
+                  >
+                    <Ionicons name="close" size={16} color={brand.textMuted} />
+                  </Pressable>
+                </View>
+              );
+            })}
+
+            <View style={styles.attachActions}>
+              <Pressable
+                onPress={() => void addFiles(pickAttachmentImages)}
+                disabled={upload.isPending}
+                accessibilityRole="button"
+                accessibilityLabel="Add photo attachment"
+                style={styles.attachButton}
+              >
+                <Ionicons
+                  name="image-outline"
+                  size={16}
+                  color={brand.primaryDark}
+                />
+                <Text style={styles.attachButtonText}>Photo</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void addFiles(pickAttachmentPdf)}
+                disabled={upload.isPending}
+                accessibilityRole="button"
+                accessibilityLabel="Add PDF attachment"
+                style={styles.attachButton}
+              >
+                <Ionicons
+                  name="document-text-outline"
+                  size={16}
+                  color={brand.primaryDark}
+                />
+                <Text style={styles.attachButtonText}>PDF</Text>
+              </Pressable>
+            </View>
           </View>
         </Reveal>
       </ScrollView>

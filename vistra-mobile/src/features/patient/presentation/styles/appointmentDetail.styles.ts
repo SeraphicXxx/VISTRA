@@ -198,30 +198,57 @@ export const appointmentDetailStyles = StyleSheet.create({
     lineHeight: 21,
     color: brand.textPrimary,
   },
-  attachRow: {
+  attachTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  attachActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  attachButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: brand.background,
+  },
+  attachButtonText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    color: brand.primaryDark,
+  },
+  pendingRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 9,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: brand.border,
-    backgroundColor: "#ffffff",
+    borderColor: "#f2c9c9",
+    backgroundColor: "#fdf5f5",
   },
-  attachBody: {
-    flex: 1,
-    gap: 2,
-  },
-  attachName: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
-    color: brand.textPrimary,
-  },
-  attachMeta: {
+  pendingText: {
     fontFamily: "Inter_400Regular",
     fontSize: 11,
-    color: brand.textMuted,
+    color: "#c62828",
+  },
+  retryButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: brand.primary,
+  },
+  retryText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#ffffff",
   },
   attachEmpty: {
     fontFamily: "Inter_400Regular",
