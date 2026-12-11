@@ -1,6 +1,6 @@
 import { useProfilePictureSource } from "@/features/patient/application/hooks/useProfilePicture";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 
 interface ProfileAvatarProps {
@@ -22,14 +22,12 @@ const initialsOf = (name: string) =>
  */
 export function ProfileAvatar({ name, initialsStyle }: ProfileAvatarProps) {
   const picture = useProfilePictureSource();
-  const [hasPicture, setHasPicture] = useState(true);
+  const [failedVersion, setFailedVersion] = useState<number | null>(null);
 
-  // A new version means a new upload, so give a missing/broken image another try.
-  useEffect(() => {
-    setHasPicture(true);
-  }, [picture.data?.version]);
+  // A new version means a new upload, so a failed image gets another try.
+  const showImage = Boolean(picture.data) && failedVersion !== picture.data?.version;
 
-  if (picture.data && hasPicture) {
+  if (picture.data && showImage) {
     return (
       <Image
         source={{
@@ -39,7 +37,7 @@ export function ProfileAvatar({ name, initialsStyle }: ProfileAvatarProps) {
         style={styles.image}
         contentFit="cover"
         transition={200}
-        onError={() => setHasPicture(false)}
+        onError={() => setFailedVersion(picture.data?.version ?? null)}
       />
     );
   }

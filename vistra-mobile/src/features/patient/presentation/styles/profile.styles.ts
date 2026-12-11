@@ -189,6 +189,18 @@ export const profileStyles = StyleSheet.create({
     color: brand.textPrimary,
     marginTop: 4,
   },
+  resultsList: {
+    gap: 12,
+  },
+  resultItem: {
+    gap: 6,
+  },
+  resultDate: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: brand.textMuted,
+    paddingLeft: 2,
+  },
   comingSoonContainer: {
     flex: 1,
     alignItems: "center",

@@ -1,5 +1,6 @@
 import { Reveal } from "@/shared/components/Reveal";
 import { AppHeader } from "@/features/patient/presentation/components/navigation/AppHeader";
+import { ExaminationResultsTab } from "@/features/patient/presentation/components/profile/ExaminationResultsTab";
 import { FamilyHistoryTab } from "@/features/patient/presentation/components/profile/FamilyHistoryTab";
 import { MedicalHistoryTab } from "@/features/patient/presentation/components/profile/MedicalHistoryTab";
 import { PersonalTab } from "@/features/patient/presentation/components/profile/PersonalTab";
@@ -17,10 +18,9 @@ import {
 import { profileStyles as styles } from "@/features/patient/presentation/styles/profile.styles";
 import type { ProfileTabId } from "@/features/patient/domain/models/profile";
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLogout } from "@/features/auth";
 
@@ -30,18 +30,20 @@ const isProfileTabId = (value?: string): value is ProfileTabId =>
 export default function ProfileScreen() {
   const params = useLocalSearchParams<{ tab?: string; t?: string; scan?: string }>();
 
-  const [activeTab, setActiveTab] = useState<ProfileTabId | null>(
-    isProfileTabId(params.tab) ? params.tab : null
-  );
+  const paramsTab = isProfileTabId(params.tab) ? params.tab : null;
+  const [activeTab, setActiveTab] = useState<ProfileTabId | null>(paramsTab);
+  const [lastParamsTab, setLastParamsTab] = useState(paramsTab);
 
   const logout = useLogout();
   const profile = usePatientProfile();
   const medicalHistory = usePatientMedicalHistory();
   const familyHistory = usePatientFamilyHistory();
 
-  useEffect(() => {
-    if (isProfileTabId(params.tab)) setActiveTab(params.tab);
-  }, [params.tab, params.t]);
+  // Adjust to a tab passed by a new route, without an effect.
+  if (paramsTab !== lastParamsTab) {
+    setLastParamsTab(paramsTab);
+    setActiveTab(paramsTab);
+  }
 
   const handleLogout = () => {
     logout.mutate();
@@ -93,7 +95,7 @@ export default function ProfileScreen() {
       case "vitals":
         return <VitalsTab autoScan={params.scan === "true"} />;
       case "results":
-        return <ComingSoonPlaceholder label="Examination Results" />;
+        return <ExaminationResultsTab />;
       case "risk":
         return <ComingSoonPlaceholder label="Health Risk Prediction" />;
       default:
