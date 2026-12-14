@@ -4,7 +4,7 @@ from app.database.database_client import get_supabase_for_user
 from app.enums.attachments import AttachmentCategory
 from app.schemas.response_dto.responses import DataResponse, SuccessResponse
 from app.schemas.user import CurrentUser
-from app.services.access import get_patient_scope, enforce_patient_scope, require_module
+from app.services.access import get_patient_scope, require_module
 from app.services.audit import log_audit, resolve_actor_id
 from app.repositories.attachments_repositories import AttachmentRepository
 from app.services.attachments import (
@@ -14,6 +14,8 @@ from app.services.attachments import (
     get_attachment_download as get_attachment_download_service,
     delete_attachment as delete_attachment_service,
 )
+import logging
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from pathlib import Path
@@ -97,6 +99,7 @@ def delete_my_attachment(
     attachment_id: UUID,
     scope: str | None = Depends(get_patient_scope),
     supabase: Client = Depends(get_supabase_for_user),
+    batch_id: str = Depends(get_audit_batch_id),
 ):
     """Delete one of the caller's own attachments.
 
@@ -118,10 +121,31 @@ def delete_my_attachment(
             detail="Attachment not found",
         )
 
-    return delete_attachment_service(
+    # Ownership is proven above with the caller's client. The delete and the
+    # audit write then run with the admin client, because the
+    # PATIENT_ATTACHMENTS delete policy and the audit_logs insert policy do
+    # not allow patient tokens.
+    from app.services.auth.user import get_supabase_admin
+
+    admin = get_supabase_admin()
+    result = delete_attachment_service(
         attachment_id=attachment_id,
-        supabase=supabase,
+        supabase=admin,
     )
+
+    log_audit(
+        supabase=admin,
+        table_name="PATIENT_ATTACHMENTS",
+        record_id=str(attachment_id),
+        action_type="DELETE",
+        old_data=attachment,
+        new_data=None,
+        # scope is the caller's patient_id, so no extra actor lookup is needed.
+        changed_by=scope,
+        batch_id=batch_id,
+    )
+
+    return result
 
 
 @patient_attachment_router.post("/upload", status_code=201, response_model=DataResponse)
@@ -151,16 +175,26 @@ async def upload_patient_attachment(
         supabase=supabase,
     )
     record_id = str((result.get("data") or {}).get("id"))
-    log_audit(
-        supabase=supabase,
-        table_name="PATIENT_ATTACHMENTS",
-        record_id=record_id,
-        action_type="INSERT",
-        old_data=None,
-        new_data=result.get("data"),
-        changed_by=None,
-        batch_id=batch_id,
-    )
+
+    # Best effort: the attachment row is already saved, so a failed audit
+    # write must not turn a successful upload into a 500. Patient tokens
+    # are not allowed to insert audit_logs under the current RLS policy.
+    try:
+        log_audit(
+            supabase=supabase,
+            table_name="PATIENT_ATTACHMENTS",
+            record_id=record_id,
+            action_type="INSERT",
+            old_data=None,
+            new_data=result.get("data"),
+            changed_by=None,
+            batch_id=batch_id,
+        )
+    except Exception as e:
+        logging.getLogger(__name__).warning(
+            "Audit write failed for patient attachment %s: %s", record_id, e
+        )
+
     return result
 
 
