@@ -34,6 +34,12 @@ values:
     value: ''
   - key: staff_id
     value: ''
+  - key: attachment_id
+    value: ''
+  - key: vital_signs_id
+    value: ''
+  - key: test_email
+    value: ''
   - key: access_token
     value: ''
   - key: refresh_token

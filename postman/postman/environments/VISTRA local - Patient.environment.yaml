@@ -9,7 +9,7 @@ values:
   - key: patient_id
     value: 20230847-S
   - key: patient_password
-    value: testpass123
+    value: chua0847
   - key: patientA_access_token
     value: ''
   - key: patientA_refresh_token
@@ -28,3 +28,11 @@ values:
     value: ''
   - key: staff_id
     value: ''
+  - key: attachment_id
+    value: ''
+  - key: cleanup_token
+    value: ''
+  - key: staff_user_id
+    value: STF001
+  - key: staff_password
+    value: testpass123
