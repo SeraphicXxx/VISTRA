@@ -30,7 +30,7 @@ body:
         "weight": 65,
         "temperature": 36.6,
         "blood_pressure": "120/80",
-        "respiratory_rate": 16,
+        "respiratory_rate": "16",
         "hospitalization_year": 2022,
         "hospitalization_operation": "Appendectomy",
         "diagnosis": "Acute appendicitis",

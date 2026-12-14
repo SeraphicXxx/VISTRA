@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{base_url}}/{{api_version}}/health"
+url: "{{base_url}}/{{api_version}}/health/"
 method: GET
 scripts:
   - type: afterResponse
