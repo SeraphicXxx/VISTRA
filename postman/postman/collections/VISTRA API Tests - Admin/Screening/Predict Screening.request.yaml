@@ -1,0 +1,30 @@
+$kind: http-request
+description: Needs the ML service to be running; without it the call returns 503. Run after Auth/Login - Staff.
+url: "{{base_url}}/{{api_version}}/screening/predict"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+body:
+  type: text
+  content: |-
+    {
+        "bmi": 23.4,
+        "age": 21,
+        "sex": "Male"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Screening predict returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Screening result is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data.screening_results).to.have.property("hypertension");
+          pm.expect(json.data.screening_results).to.have.property("type_2_diabetes");
+      });
+    language: text/javascript
+order: 1000

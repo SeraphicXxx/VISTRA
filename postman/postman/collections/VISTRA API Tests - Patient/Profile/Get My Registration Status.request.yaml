@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Run after Auth/Login - Patient (sets access_token).'
+url: "{{base_url}}/{{api_version}}/patients/registration-status"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get registration status returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Registration status is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("registration_status");
+      });
+    language: text/javascript
+order: 850

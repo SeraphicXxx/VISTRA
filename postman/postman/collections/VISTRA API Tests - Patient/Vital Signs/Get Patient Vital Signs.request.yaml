@@ -1,0 +1,19 @@
+$kind: http-request
+description: 'Run after Auth/Login - Patient. Path uses {{user_id}} because patients may only read their own rows.'
+url: "{{base_url}}/{{api_version}}/vital-signs/patient/{{user_id}}"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get patient vital signs returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Vital signs list call succeeds", function () {
+          pm.expect(json.success).to.eql(true);
+      });
+    language: text/javascript
+order: 3000

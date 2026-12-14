@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Public endpoint, no token. Before you run this request, pick postman/assets/application-form.pdf by hand in the file field.'
+url: "{{base_url}}/{{api_version}}/ocr/application-form"
+method: POST
+body:
+  type: formdata
+  content:
+    - { key: file, type: file, src: [] }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("OCR application form returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 1000

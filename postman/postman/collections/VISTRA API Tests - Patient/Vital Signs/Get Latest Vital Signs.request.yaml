@@ -1,0 +1,19 @@
+$kind: http-request
+description: 'Run after Vital Signs/Create Vital Signs and Auth/Login - Patient. Path uses {{user_id}}.'
+url: "{{base_url}}/{{api_version}}/vital-signs/patient/{{user_id}}/latest"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get latest vital signs returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Latest vital signs call succeeds", function () {
+          pm.expect(json.success).to.eql(true);
+      });
+    language: text/javascript
+order: 4000

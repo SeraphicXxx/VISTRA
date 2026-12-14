@@ -1,0 +1,33 @@
+$kind: http-request
+description: 'Run after Auth/Login - Patient. The backend ignores the body patient_id for patients and uses the token owner ({{user_id}}).'
+url: "{{base_url}}/{{api_version}}/vital-signs/"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+body:
+  type: text
+  content: |-
+    {
+        "patient_id": "{{user_id}}",
+        "height": 170,
+        "weight": 65,
+        "temperature": 36.6,
+        "heart_rate": 72,
+        "spo2": 98
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Create vital signs returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Vital signs record is created", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("id");
+          pm.environment.set("vital_signs_id", json.data.id);
+      });
+    language: text/javascript
+order: 1000

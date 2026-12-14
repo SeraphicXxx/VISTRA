@@ -1,0 +1,14 @@
+$kind: http-request
+description: Returns 404 when the patient has no profile picture yet. Run after Auth/Login - Staff and Patients/Create Patient.
+url: "{{base_url}}/{{api_version}}/profile-picture/patient/{{patient_id}}"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Profile picture call returns 200 or 404", function () {
+          pm.expect([200, 404]).to.include(pm.response.code);
+      });
+    language: text/javascript
+order: 1000

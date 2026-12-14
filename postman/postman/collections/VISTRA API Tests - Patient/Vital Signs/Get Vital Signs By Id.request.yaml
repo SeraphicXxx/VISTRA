@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Run after Vital Signs/Create Vital Signs (sets vital_signs_id) and Auth/Login - Patient.'
+url: "{{base_url}}/{{api_version}}/vital-signs/{{vital_signs_id}}"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get vital signs by id returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Vital signs record is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("id");
+      });
+    language: text/javascript
+order: 2000

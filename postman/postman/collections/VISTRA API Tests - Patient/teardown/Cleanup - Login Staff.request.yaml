@@ -1,0 +1,27 @@
+$kind: http-request
+description: 'Cleanup step. Pre-registration creates a patient row, and only staff can delete it. Run at the end of the collection, after Auth/Pre-Register.'
+url: "{{base_url}}/{{api_version}}/auth/login/"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "identifier": "{{staff_user_id}}",
+        "password": "{{staff_password}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Cleanup staff login returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Cleanup token is returned", function () {
+          pm.expect(json).to.have.property("access_token");
+          pm.environment.set("cleanup_token", json.access_token);
+      });
+    language: text/javascript
+order: 2000

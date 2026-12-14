@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 717 >>
+stream
+BT
+/F1 12 Tf
+72 720 Td
+18 TL
+(VISTRA UNIVERSITY CLINIC) Tj T*
+(PATIENT APPLICATION FORM) Tj T*
+() Tj T*
+(Patient ID: PT-POSTMAN-OCR) Tj T*
+(Name: Postman, Test Patient) Tj T*
+(Age: 22) Tj T*
+(Sex: Female) Tj T*
+(Birthday: 2004-05-15) Tj T*
+(Civil Status: Single) Tj T*
+(Address: 456 Test Avenue) Tj T*
+(Barangay: Barangay Test) Tj T*
+(Mobile Number: 09123456789) Tj T*
+(Course: BS Nursing) Tj T*
+(Year: 2nd Year) Tj T*
+(Department: College of Nursing) Tj T*
+(Emergency Contact: Maria Postman) Tj T*
+(Relationship: Mother) Tj T*
+(Emergency Phone: 09198765432) Tj T*
+(Allergy Medicine: None) Tj T*
+(Allergy Food: None) Tj T*
+(Smoking: None) Tj T*
+(Alcohol Intake: None) Tj T*
+() Tj T*
+(Signature: Test Patient) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001009 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1079
+%%EOF

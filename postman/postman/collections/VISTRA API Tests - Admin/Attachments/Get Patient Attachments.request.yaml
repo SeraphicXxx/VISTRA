@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Run after Auth/Login - Staff and Patients/Create Patient (sets patient_id).'
+url: "{{base_url}}/{{api_version}}/attachments/patient/{{patient_id}}"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get patient attachments returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Attachment list is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.be.an("array");
+      });
+    language: text/javascript
+order: 2000

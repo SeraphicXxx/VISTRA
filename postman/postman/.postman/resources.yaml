@@ -1,0 +1,11 @@
+# Use this workspace to collaborate
+workspace:
+  id: ""
+
+localResources:
+  environments:
+    - ../environments/VISTRA local - Admin.environment.yaml
+    - ../environments/VISTRA local - Patient.environment.yaml
+    - ../environments/VISTRA local-1.environment.yaml
+  specs:
+    - ../specs/VISTRA_API_TESTS/VISTRA_API_TESTS.yaml

@@ -1,0 +1,23 @@
+$kind: http-request
+description: 'Run after Auth/Login - Patient (sets access_token).'
+url: "{{base_url}}/{{api_version}}/appointments/me/?page=1&page_size=10"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+queryParams:
+  page: "1"
+  page_size: "10"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Get my appointments returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("My appointment list is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("items");
+      });
+    language: text/javascript
+order: 800

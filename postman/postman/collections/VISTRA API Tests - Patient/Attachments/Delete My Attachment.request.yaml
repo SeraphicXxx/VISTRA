@@ -1,0 +1,19 @@
+$kind: http-request
+description: 'Run after Attachments/Upload My Attachment (sets attachment_id) and Auth/Login - Patient.'
+url: "{{base_url}}/{{api_version}}/attachments/patient/{{attachment_id}}"
+method: DELETE
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Delete my attachment returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Attachment deletion succeeds", function () {
+          pm.expect(json.success).to.eql(true);
+      });
+    language: text/javascript
+order: 4000

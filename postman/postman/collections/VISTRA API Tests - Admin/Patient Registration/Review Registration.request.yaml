@@ -1,0 +1,26 @@
+$kind: http-request
+description: 'Re-approves the patient created in this run, so no approval email is sent (status does not change). Run after Auth/Login - Staff and Patients/Create Patient.'
+url: "{{base_url}}/{{api_version}}/patients/{{patient_id}}/registration"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+body:
+  type: text
+  content: |-
+    {
+        "status": "approved"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Review registration returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Registration review succeeds", function () {
+          pm.expect(json.success).to.eql(true);
+      });
+    language: text/javascript
+order: 2000

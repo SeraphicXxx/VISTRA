@@ -1,0 +1,27 @@
+$kind: http-request
+description: 'Before you run this request, pick postman/assets/sample.png by hand in the file field. Run after Auth/Login - Staff and Patients/Create Patient (sets patient_id).'
+url: "{{base_url}}/{{api_version}}/attachments/upload"
+method: POST
+headers:
+  Authorization: Bearer {{access_token}}
+body:
+  type: formdata
+  content:
+    - { key: patient_id, type: text, value: '{{patient_id}}' }
+    - { key: category, type: text, value: laboratory_result }
+    - { key: file, type: file, src: [] }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Upload attachment returns 201", function () {
+          pm.response.to.have.status(201);
+      });
+
+      const json = pm.response.json();
+      pm.test("Attachment is created", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("id");
+          pm.environment.set("attachment_id", json.data.id);
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,25 @@
+$kind: http-request
+description: 'Before you run this request, pick postman/assets/application-form.pdf by hand in the file field. Run after Auth/Login - Staff and Patients/Create Patient.'
+url: "{{base_url}}/{{api_version}}/ocr/extract"
+method: POST
+headers:
+  Authorization: Bearer {{access_token}}
+body:
+  type: formdata
+  content:
+    - { key: patient_id, type: text, value: '{{patient_id}}' }
+    - { key: file, type: file, src: [] }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Extract document returns 201", function () {
+          pm.response.to.have.status(201);
+      });
+
+      const json = pm.response.json();
+      pm.test("Document is extracted", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.have.property("document_id");
+      });
+    language: text/javascript
+order: 1000

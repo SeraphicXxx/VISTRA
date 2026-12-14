@@ -1,0 +1,22 @@
+$kind: http-request
+description: 'Run after Auth/Login - Staff (sets access_token).'
+url: "{{base_url}}/{{api_version}}/patients/registrations?status_filter=pending"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+queryParams:
+  status_filter: pending
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("List registrations returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Registration list is returned", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.be.an("array");
+      });
+    language: text/javascript
+order: 1000

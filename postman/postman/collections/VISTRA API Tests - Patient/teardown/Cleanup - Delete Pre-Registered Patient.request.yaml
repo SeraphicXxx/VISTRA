@@ -1,0 +1,33 @@
+$kind: http-request
+description: 'Cleanup step. Deletes the patient created by Pre-Register, so no test row stays in the table. Run after Auth/Pre-Register and teardown/Cleanup - Login Staff.'
+url: "{{base_url}}/{{api_version}}/patients/{{patient_id}}/"
+method: DELETE
+headers:
+  Authorization: Bearer {{cleanup_token}}
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Safety: only delete an ID made by Pre-Register in this run.
+      const id = pm.environment.get("patient_id") || "";
+
+      if (!id.startsWith("PT-POSTMAN-")) {
+          throw new Error(
+              "patient_id is '" + id + "'. This cleanup only deletes an ID " +
+              "made by Pre-Register (PT-POSTMAN-...). Run Pre-Register first."
+          );
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Delete pre-registered patient returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Pre-registered patient is deleted", function () {
+          pm.expect(json.success).to.eql(true);
+          pm.environment.unset("cleanup_token");
+          pm.environment.unset("patient_id");
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,42 @@
+$kind: http-request
+description: Sends a real email. Set test_email in the active environment to an inbox you control before you run this request. Run after Auth/Login - Staff.
+url: "{{base_url}}/{{api_version}}/email/send/"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+body:
+  type: text
+  content: |-
+    {
+        "to": "{{test_email}}",
+        "subject": "VISTRA Postman test",
+        "body": "This message was sent by the VISTRA Postman collection."
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Ask for a real address instead of sending to a fake default.
+      const recipient = (pm.environment.get("test_email") || "").trim();
+
+      if (!recipient || recipient.endsWith("@example.com")) {
+          throw new Error(
+              "test_email is empty or is an example.com address. Enter a " +
+              "real address in the test_email environment variable, then " +
+              "run this request again."
+          );
+      }
+
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Send email returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const json = pm.response.json();
+      pm.test("Email send succeeds", function () {
+          pm.expect(json.success).to.eql(true);
+      });
+    language: text/javascript
+order: 1000
