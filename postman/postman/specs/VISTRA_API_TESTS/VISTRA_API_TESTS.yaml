@@ -5,8 +5,8 @@ info:
   description: |-
     Mirror of the two Postman collections in this repo.
 
-    - `VISTRA API Tests - Admin` (49 requests, tag `Admin`)
-    - `VISTRA API Tests - Patient` (24 requests, tag `Patient`)
+    - `VISTRA API Tests - Admin` (42 requests, tag `Admin`)
+    - `VISTRA API Tests - Patient` (26 requests, tag `Patient`)
 
     Environments: `VISTRA local - Admin` and `VISTRA local - Patient`
     in `postman/postman/environments/`. Both use `base_url`
@@ -29,8 +29,11 @@ info:
     Not covered here: `POST /internal/emergency/clock-out-all`,
     `GET /audit/logs/batch/{batch_id}`, `GET /ocr/{document_id}`,
     `POST /ocr/{document_id}/review`, `GET /patients/profiles/`,
-    `GET /patients/profiles/{patient_id}/` and
-    `POST /patients/confirm-email`. No negative cases exist either.
+    `GET /patients/profiles/{patient_id}/`, `POST /patients/confirm-email`,
+    `GET /patients/record/medical/{id}`, `GET /patients/record/dental/{id}`,
+    `GET /patients/record/medical-history/` and
+    `GET /patients/record/family-history/` (the seeded patient has no
+    visits or history rows). No negative cases exist either.
 servers:
   - url: '{{base_url}}/api/v1'
 tags:
@@ -248,34 +251,6 @@ paths:
       tags: [Patient]
       responses:
         '200': { description: Dental visits }
-  '/patients/record/medical/{medical_visit_id}':
-    parameters:
-      - { name: medical_visit_id, in: path, required: true, schema: { type: integer } }
-    get:
-      summary: My medical record by id
-      tags: [Patient]
-      responses:
-        '200': { description: Medical record }
-  '/patients/record/dental/{dental_visit_id}':
-    parameters:
-      - { name: dental_visit_id, in: path, required: true, schema: { type: integer } }
-    get:
-      summary: My dental record by id
-      tags: [Patient]
-      responses:
-        '200': { description: Dental record }
-  /patients/record/medical-history/:
-    get:
-      summary: My medical history
-      tags: [Patient]
-      responses:
-        '200': { description: Medical history }
-  /patients/record/family-history/:
-    get:
-      summary: My family history
-      tags: [Patient]
-      responses:
-        '200': { description: Family history }
   /patients/registration-status:
     get:
       summary: My registration status
@@ -573,8 +548,8 @@ paths:
         '200': { description: Audit rows }
   /vital-signs/:
     post:
-      summary: Create vital signs
-      tags: [Admin]
+      summary: Create vital signs (patient self-service; staff inserts are RLS-blocked)
+      tags: [Patient]
       requestBody:
         content:
           application/json:
@@ -593,16 +568,16 @@ paths:
     parameters:
       - { name: patient_id, in: path, required: true, schema: { type: string } }
     get:
-      summary: List a patient's vital signs
-      tags: [Admin]
+      summary: List the caller's vital signs
+      tags: [Patient]
       responses:
         '200': { description: Vital signs list }
   '/vital-signs/patient/{patient_id}/latest':
     parameters:
       - { name: patient_id, in: path, required: true, schema: { type: string } }
     get:
-      summary: Latest vital signs for a patient
-      tags: [Admin]
+      summary: Latest vital signs for the caller
+      tags: [Patient]
       responses:
         '200': { description: Latest record }
   '/vital-signs/{vital_signs_id}':
@@ -610,12 +585,12 @@ paths:
       - { name: vital_signs_id, in: path, required: true, schema: { type: integer } }
     get:
       summary: Get vital signs by id
-      tags: [Admin]
+      tags: [Patient]
       responses:
         '200': { description: Vital signs record }
     patch:
       summary: Update vital signs
-      tags: [Admin]
+      tags: [Patient]
       requestBody:
         content:
           application/json:
@@ -631,7 +606,7 @@ paths:
         '200': { description: Vital signs updated }
     delete:
       summary: Delete vital signs
-      tags: [Admin]
+      tags: [Patient]
       responses:
         '200': { description: Vital signs deleted }
   /screening/predict:
