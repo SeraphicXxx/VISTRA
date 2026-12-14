@@ -1,5 +1,8 @@
 workspace:
   id: 12bf4677-5847-4fe7-87d5-dbd5f1deafe3
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
 cloudResources:
   collections:
     ../postman/collections/VISTRA API Tests - Admin: 50029254-ba29902c-720f-44bd-8750-fb57ec157e44
@@ -12,6 +15,7 @@ cloudResources:
     ../postman/specs/VISTRA_API_TESTS/VISTRA_API_TESTS.yaml: e10c5015-25b2-4f9a-88f6-ba82000246af
   globals:
     ../postman/globals/workspace.globals.yaml: 5d2a0d27-8c00-454f-8f6a-b2faff107ea5
+
 localResources:
   specs:
     - ../postman/specs/VISTRA_API_TESTS/VISTRA_API_TESTS.yaml

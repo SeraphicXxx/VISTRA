@@ -1,84 +1,728 @@
 openapi: 3.0.0
 info:
-  title: VISTRA_API_TESTS
-  version: 1.0.0
+  title: VISTRA API Tests
+  version: 2.0.0
   description: |-
-    ### Welcome to Postman! This is your first collection. 
+    Mirror of the two Postman collections in this repo.
 
-    Collections are your starting point for building and testing APIs. You can use this one to:
+    - `VISTRA API Tests - Admin` (49 requests, tag `Admin`)
+    - `VISTRA API Tests - Patient` (24 requests, tag `Patient`)
 
-    • Group related requests
-    • Test your API in real-world scenarios
-    • Document and share your requests
+    Environments: `VISTRA local - Admin` and `VISTRA local - Patient`
+    in `postman/postman/environments/`. Both use `base_url`
+    (http://localhost:8000) and `api_version` (api/v1).
 
-    Update the name and overview whenever you’re ready to make it yours.
+    Order matters across folders. Auth login sets `access_token`,
+    Patients create sets `patient_id`, and the create calls set
+    `attachment_id`, `vital_signs_id`, `appointment_id`,
+    `dental_visit_id` and `medical_visit_id`. Each request's Postman
+    description names the folder that must run first.
 
-    [Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)
+    Cleanup: every insert has a delete. The Patient collection ends
+    with `Cleanup - Login Staff` and `Cleanup - Delete Pre-Registered
+    Patient`, which delete the patient that Pre-Register created.
+
+    Uploads need the file picked by hand: `postman/assets/sample.png`
+    for attachments and profile pictures, and
+    `postman/assets/application-form.pdf` for OCR.
+
+    Not covered here: `POST /internal/emergency/clock-out-all`,
+    `GET /audit/logs/batch/{batch_id}`, `GET /ocr/{document_id}`,
+    `POST /ocr/{document_id}/review`, `GET /patients/profiles/`,
+    `GET /patients/profiles/{patient_id}/` and
+    `POST /patients/confirm-email`. No negative cases exist either.
 servers:
-  - url: '{{base_url}}'
+  - url: '{{base_url}}/api/v1'
+tags:
+  - name: Admin
+    description: Staff collection (49 requests).
+  - name: Patient
+    description: Patient collection (24 requests).
+security:
+  - BearerAuth: []
 paths:
+  /health/:
+    get:
+      summary: Health check
+      tags: [Admin, Patient]
+      security: []
+      responses:
+        '200': { description: API is running }
   /auth/login/:
     post:
-      summary: Login
-      responses: {}
-      tags:
-        - Auth
+      summary: Login (staff or patient)
+      tags: [Admin, Patient]
+      security: []
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                identifier:
-                  type: string
-                email:
-                  type: string
-                patient_id:
-                  type: string
-                staff_id:
-                  type: string
-                password:
-                  type: string
-            example:
-              identifier: '{{user_id}}'
-              password: testpass123
+                identifier: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: Tokens and user; chains access_token and refresh_token }
   /auth/refresh/:
     post:
-      summary: Refresh
-      responses: {}
-      tags:
-        - Auth
+      summary: Refresh an access token
+      tags: [Admin, Patient]
+      security: []
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                refresh_token:
-                  type: string
-  '/staff/{user_id}/':
+                refresh_token: { type: string }
+      responses:
+        '200': { description: New access_token }
+  /auth/logout/:
+    post:
+      summary: Logout
+      tags: [Admin, Patient]
+      responses:
+        '200': { description: Session revoked }
+  /staff/:
     get:
-      summary: Staff ID
-      responses: {}
-      tags:
-        - Staff
-      security:
-        - BearerAuth: []
+      summary: List staff with permissions
+      tags: [Admin]
+      responses:
+        '200': { description: Array of staff }
+    post:
+      summary: Create staff
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                staff_id: { type: string }
+                first_name: { type: string }
+                last_name: { type: string }
+                password: { type: string }
+                position: { type: string }
+                specialty: { type: string }
+                phone: { type: string }
+                email: { type: string }
+      responses:
+        '200': { description: Staff created; chains created_staff_id }
+  '/staff/{staff_id}/':
     parameters:
-      - name: user_id
-        in: path
-        required: true
-        schema:
-          type: string
-        example: '{{user_id}}'
-  /staff//:
+      - { name: staff_id, in: path, required: true, schema: { type: string } }
     get:
-      summary: Staff ID - No ID
-      responses: {}
-      tags:
-        - Staff
-      security:
-        - BearerAuth: []
+      summary: Get staff by id
+      tags: [Admin]
+      responses:
+        '200': { description: Staff record with permissions }
+    delete:
+      summary: Delete staff
+      tags: [Admin]
+      responses:
+        '200': { description: Staff deleted }
+  '/staff/{staff_id}/access':
+    parameters:
+      - { name: staff_id, in: path, required: true, schema: { type: string } }
+    patch:
+      summary: Update staff role and module access
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string }
+                dental_module: { type: boolean }
+                medical_module: { type: boolean }
+                appointment_module: { type: boolean }
+                patient_module: { type: boolean }
+                staff_module: { type: boolean }
+      responses:
+        '200': { description: Permissions updated }
+  /patients/:
+    get:
+      summary: List patients (paginated)
+      tags: [Admin]
+      responses:
+        '200': { description: data.items }
+    post:
+      summary: Create patient (staff)
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: patient_id, password, name, address, age, barangay, birthday, mobile_number, sex, civil_status, classification, medical history, vitals and results fields. respiratory_rate and blood_pressure are strings.
+      responses:
+        '200': { description: Patient created; chains patient_id }
+  '/patients/{patient_id}/':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Get patient by id
+      tags: [Admin]
+      responses:
+        '200': { description: Patient record }
+    patch:
+      summary: Update patient profile
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                barangay: { type: string }
+                mobile_number: { type: string }
+                complete_address: { type: string }
+      responses:
+        '200': { description: Profile data, with contact_no }
+    delete:
+      summary: Delete patient
+      tags: [Admin]
+      responses:
+        '200': { description: Patient and related rows deleted }
+  /patients/registrations:
+    get:
+      summary: List registrations by status
+      tags: [Admin]
+      parameters:
+        - { name: status_filter, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Registration rows }
+  '/patients/{patient_id}/registration':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+    patch:
+      summary: Review a registration
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                rejection_reason: { type: string }
+      responses:
+        '200': { description: Registration reviewed }
+  /patients/pre_register:
+    post:
+      summary: Pre-register a patient (public)
+      tags: [Patient]
+      security: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                data: { type: string, description: JSON string of patient fields }
+                application_form: { type: string, format: binary }
+      responses:
+        '200': { description: Registration pending; sets patient_id }
+  /patients/profiles/me/:
+    get:
+      summary: My profile
+      tags: [Patient]
+      responses:
+        '200': { description: Summary record }
+  /patients/summary/medical-dental/:
+    get:
+      summary: My medical and dental summary
+      tags: [Patient]
+      responses:
+        '200': { description: Combined visit history }
+  /patients/record/medical-tab/:
+    get:
+      summary: My medical tab
+      tags: [Patient]
+      responses:
+        '200': { description: Medical visits }
+  /patients/record/dental-tab/:
+    get:
+      summary: My dental tab
+      tags: [Patient]
+      responses:
+        '200': { description: Dental visits }
+  '/patients/record/medical/{medical_visit_id}':
+    parameters:
+      - { name: medical_visit_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: My medical record by id
+      tags: [Patient]
+      responses:
+        '200': { description: Medical record }
+  '/patients/record/dental/{dental_visit_id}':
+    parameters:
+      - { name: dental_visit_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: My dental record by id
+      tags: [Patient]
+      responses:
+        '200': { description: Dental record }
+  /patients/record/medical-history/:
+    get:
+      summary: My medical history
+      tags: [Patient]
+      responses:
+        '200': { description: Medical history }
+  /patients/record/family-history/:
+    get:
+      summary: My family history
+      tags: [Patient]
+      responses:
+        '200': { description: Family history }
+  /patients/registration-status:
+    get:
+      summary: My registration status
+      tags: [Patient]
+      responses:
+        '200': { description: registration_status and rejection_reason }
+  /appointments/:
+    get:
+      summary: List appointments (paginated)
+      tags: [Admin]
+      responses:
+        '200': { description: data.items }
+    post:
+      summary: Create appointment
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                scheduled_start: { type: string, format: date-time }
+                scheduled_end: { type: string, format: date-time }
+                location: { type: string }
+                reason: { type: string }
+                notes: { type: string }
+      responses:
+        '200': { description: Appointment created; chains appointment_id }
+  /appointments/me/:
+    get:
+      summary: My appointments
+      tags: [Patient]
+      responses:
+        '200': { description: data.items }
+  '/appointments/{patient_id}/{appointment_id}':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: appointment_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Get appointment by id
+      tags: [Admin]
+      responses:
+        '200': { description: Appointment record }
+  '/appointments/{patient_id}/{appointment_id}/':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: appointment_id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Update appointment status
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string }
+                decline_reason: { type: string }
+      responses:
+        '200': { description: Appointment updated }
+  '/appointments/{appointment_id}/':
+    parameters:
+      - { name: appointment_id, in: path, required: true, schema: { type: integer } }
+    delete:
+      summary: Delete appointment
+      tags: [Admin]
+      responses:
+        '200': { description: Appointment deleted }
+  /dental/:
+    get:
+      summary: List dental visits
+      tags: [Admin]
+      responses:
+        '200': { description: data.items }
+    post:
+      summary: Create dental visit
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                last_dental_visit: { type: string }
+                brushing_frequency: { type: string }
+                floss: { type: boolean }
+                calculus_severity: { type: string }
+                current_medications: { type: string }
+                notes: { type: string }
+                status: { type: string }
+                tooth_records:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tooth_number: { type: integer }
+                      condition: { type: string }
+                      dentition: { type: string }
+                      notes: { type: string }
+      responses:
+        '200': { description: Dental record created; chains dental_visit_id }
+  '/dental/{patient_id}/{dental_visit_id}':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: dental_visit_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Get dental record by id
+      tags: [Admin]
+      responses:
+        '200': { description: Dental record }
+  '/dental/{patient_id}/{dental_visit_id}/':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: dental_visit_id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Update dental visit
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string }
+                tooth_records:
+                  type: array
+                  items: { type: object }
+      responses:
+        '200': { description: Dental visit updated }
+  '/dental/{dental_visit_id}/':
+    parameters:
+      - { name: dental_visit_id, in: path, required: true, schema: { type: integer } }
+    delete:
+      summary: Delete dental visit
+      tags: [Admin]
+      responses:
+        '200': { description: Dental visit deleted }
+  /medical/:
+    get:
+      summary: List medical visits
+      tags: [Admin]
+      responses:
+        '200': { description: data.items }
+    post:
+      summary: Create medical visit
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                status: { type: string }
+                type: { type: string }
+                treatment_type: { type: string }
+                visit_date: { type: string, format: date-time }
+                complaint: { type: string }
+                treatment: { type: string }
+      responses:
+        '200': { description: Medical visit created; chains medical_visit_id }
+  '/medical/{patient_id}/{medical_visit_id}':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: medical_visit_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Get medical record by id
+      tags: [Admin]
+      responses:
+        '200': { description: Medical record }
+  '/medical/{patient_id}/{medical_visit_id}/':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+      - { name: medical_visit_id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Update medical visit
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string }
+                complaint: { type: string }
+                treatment: { type: string }
+      responses:
+        '200': { description: Medical visit updated }
+  '/medical/{medical_visit_id}/':
+    parameters:
+      - { name: medical_visit_id, in: path, required: true, schema: { type: integer } }
+    delete:
+      summary: Delete medical visit
+      tags: [Admin]
+      responses:
+        '200': { description: Medical visit deleted }
+  /overview/stats/:
+    get:
+      summary: Overview stats
+      tags: [Admin]
+      responses:
+        '200': { description: Counts from the clinic_overview_stats view }
+  /attachments/upload:
+    post:
+      summary: Upload a medical attachment (staff)
+      tags: [Admin]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                medical_visit_id: { type: integer }
+                category: { type: string, enum: [laboratory_result, clinical_photo] }
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: Attachment created; chains attachment_id }
+  '/attachments/patient/{id}':
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: List a patient's attachments (staff; id is the patient ID)
+      tags: [Admin]
+      responses:
+        '200': { description: Attachment list }
+    delete:
+      summary: Delete my own attachment (patient; id is the attachment UUID, new in v5.2.0)
+      tags: [Patient]
+      responses:
+        '200': { description: Attachment deleted }
+  '/attachments/{attachment_id}':
+    parameters:
+      - { name: attachment_id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete an attachment (staff)
+      tags: [Admin]
+      responses:
+        '200': { description: Attachment deleted }
+  '/attachments/{attachment_id}/download':
+    parameters:
+      - { name: attachment_id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Download an attachment (staff)
+      tags: [Admin]
+      responses:
+        '200': { description: File with content-disposition }
+  /attachments/patient/upload:
+    post:
+      summary: Upload my attachment (patient)
+      tags: [Patient]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                category: { type: string, enum: [laboratory_result, clinical_photo] }
+                appointment_id: { type: integer }
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: Attachment created; chains attachment_id }
+  /attachments/patient/me:
+    get:
+      summary: List my attachments
+      tags: [Patient]
+      responses:
+        '200': { description: Attachment list }
+  '/attachments/patient/download/{attachment_id}':
+    parameters:
+      - { name: attachment_id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Download my attachment
+      tags: [Patient]
+      responses:
+        '200': { description: File with content-disposition }
+  /audit/logs:
+    get:
+      summary: List audit logs
+      tags: [Admin]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+      responses:
+        '200': { description: Audit rows and count }
+  '/audit/logs/record/{table_name}/{record_id}':
+    parameters:
+      - { name: table_name, in: path, required: true, schema: { type: string } }
+      - { name: record_id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Audit history for one record
+      tags: [Admin]
+      responses:
+        '200': { description: Audit rows }
+  /vital-signs/:
+    post:
+      summary: Create vital signs
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                height: { type: number }
+                weight: { type: number }
+                temperature: { type: number }
+                heart_rate: { type: integer }
+                spo2: { type: number }
+      responses:
+        '200': { description: Vital signs created; chains vital_signs_id }
+  '/vital-signs/patient/{patient_id}':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: List a patient's vital signs
+      tags: [Admin]
+      responses:
+        '200': { description: Vital signs list }
+  '/vital-signs/patient/{patient_id}/latest':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Latest vital signs for a patient
+      tags: [Admin]
+      responses:
+        '200': { description: Latest record }
+  '/vital-signs/{vital_signs_id}':
+    parameters:
+      - { name: vital_signs_id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Get vital signs by id
+      tags: [Admin]
+      responses:
+        '200': { description: Vital signs record }
+    patch:
+      summary: Update vital signs
+      tags: [Admin]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                height: { type: number }
+                weight: { type: number }
+                temperature: { type: number }
+                heart_rate: { type: integer }
+                spo2: { type: number }
+      responses:
+        '200': { description: Vital signs updated }
+    delete:
+      summary: Delete vital signs
+      tags: [Admin]
+      responses:
+        '200': { description: Vital signs deleted }
+  /screening/predict:
+    post:
+      summary: Kiosk screening prediction
+      tags: [Admin]
+      description: Needs the ML service; returns 503 when it is unreachable.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bmi: { type: number }
+                age: { type: integer }
+                sex: { oneOf: [{ type: string }, { type: integer }] }
+      responses:
+        '200': { description: data.screening_results.hypertension and type_2_diabetes }
+  /ocr/extract:
+    post:
+      summary: Extract a document with OCR (staff)
+      tags: [Admin]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                patient_id: { type: string }
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: data.document_id and extracted fields }
+  /ocr/application-form:
+    post:
+      summary: OCR an application form (public)
+      tags: [Patient]
+      security: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200': { description: Flat field map; no database write }
+  /email/send/:
+    post:
+      summary: Send a test email
+      tags: [Admin]
+      description: Sends a real email. Set test_email to an inbox you control.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to: { type: string }
+                subject: { type: string }
+                body: { type: string }
+      responses:
+        '200': { description: Email sent }
+  '/profile-picture/patient/{patient_id}':
+    parameters:
+      - { name: patient_id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Get a patient's profile picture (staff)
+      tags: [Admin]
+      responses:
+        '200': { description: Image }
+        '404': { description: No profile picture }
+  /profile-picture/upload:
+    post:
+      summary: Upload my profile picture (patient)
+      tags: [Patient]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: data.path }
+  /profile-picture/me:
+    get:
+      summary: Get my profile picture (patient)
+      tags: [Patient]
+      responses:
+        '200': { description: Image }
+        '404': { description: No profile picture }
 components:
   securitySchemes:
     BearerAuth:
