@@ -11,7 +11,7 @@ from app.routes import health, auth, staff, patient, appointment, dental, medica
 
 app = FastAPI(
     title="VISTRA API",
-    version="5.1.0"
+    version="5.2.0"
 )
 
 # Register slowapi rate limiter for auth endpoints.

@@ -92,6 +92,38 @@ def download_my_attachment(
     )
 
 
+@patient_attachment_router.delete("/{attachment_id}", response_model=SuccessResponse)
+def delete_my_attachment(
+    attachment_id: UUID,
+    scope: str | None = Depends(get_patient_scope),
+    supabase: Client = Depends(get_supabase_for_user),
+):
+    """Delete one of the caller's own attachments.
+
+    Ownership is checked before the delete: a patient may only remove an
+    attachment whose patient_id matches the JWT-derived scope.
+    """
+    if scope is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Patient account required",
+        )
+
+    repository = AttachmentRepository(supabase)
+    attachment = repository.get_by_id(attachment_id)
+
+    if attachment is None or attachment.get("patient_id") != scope:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attachment not found",
+        )
+
+    return delete_attachment_service(
+        attachment_id=attachment_id,
+        supabase=supabase,
+    )
+
+
 @patient_attachment_router.post("/upload", status_code=201, response_model=DataResponse)
 async def upload_patient_attachment(
     category: AttachmentCategory = Form(...),
