@@ -7,10 +7,10 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def auth_refresh_token(request):
+def auth_refresh_token(refresh_token: str):
     try:
         auth_response = supabase.auth.refresh_session(
-            request.refresh_token
+            refresh_token
         )
 
         session = auth_response.session

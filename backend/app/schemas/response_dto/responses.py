@@ -56,14 +56,16 @@ class SummaryRecord(BaseModel):
 class LoginResponse(BaseModel):
     success: bool = True
     user: dict[str, Any]
-    access_token: str
-    refresh_token: str
+    # Omitted for web clients (tokens are in httpOnly cookies only);
+    # present for Bearer clients (Postman, mobile, scripts).
+    access_token: str | None = None
+    refresh_token: str | None = None
 
 
 class RefreshResponse(BaseModel):
     success: bool = True
-    access_token: str
-    refresh_token: str
+    access_token: str | None = None
+    refresh_token: str | None = None
 
 
 class LogoutResponse(BaseModel):
