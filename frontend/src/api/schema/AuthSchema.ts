@@ -14,6 +14,8 @@ export interface LoginRequest {
 export interface LoginStaffResponse {
     success: boolean;
     user: SessionUser;
-    access_token: string;
-    refresh_token: string;
+    // Tokens are delivered as httpOnly cookies in the web app; the body
+    // still carries them for Bearer clients (Postman, scripts).
+    access_token?: string;
+    refresh_token?: string;
 }

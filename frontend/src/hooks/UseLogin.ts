@@ -31,11 +31,7 @@ export function useLogin() {
         },
 
         onSuccess: (data) => {
-            sessionManager.setLogin(
-                data.access_token,
-                data.refresh_token,
-                data.user
-            );
+            sessionManager.setLogin(data.user);
         },
     });
 

@@ -7,103 +7,35 @@ export interface SessionUser {
     role?: string;
 }
 
-const SESSION_KEYS = {
-    ACCESS_TOKEN: "access_token",
-    REFRESH_TOKEN: "refresh_token",
-    USER: "user",
-} as const;
-
-type SessionKey =
-    (typeof SESSION_KEYS)[keyof typeof SESSION_KEYS];
-
-const AUTH_KEYS = new Set<string>(Object.values(SESSION_KEYS));
+// Auth tokens live in httpOnly cookies set by the backend and are never
+// readable or writable from page JavaScript. This store keeps only the
+// non-secret user profile used for UI state and route guards.
+const USER_KEY = "user";
 
 export const sessionManager = {
-    // Cross-tab shared storage. sessionStorage is per-tab, so it cannot
-    // synchronize login/logout across tabs; localStorage is shared and
-    // emits `storage` events to other tabs.
-    set(key: SessionKey, value: unknown): void {
-        localStorage.setItem(
-            key,
-            typeof value === "string"
-                ? value
-                : JSON.stringify(value)
-        );
-        broadcast({ type: "auth-changed", at: Date.now() });
-    },
-
-    get<T = unknown>(key: SessionKey): T | string | null {
-        const value = localStorage.getItem(key);
-
-        if (value === null) {
+    getUser(): SessionUser | null {
+        const raw = localStorage.getItem(USER_KEY);
+        if (raw === null) {
             return null;
         }
-
         try {
-            return JSON.parse(value) as T;
+            return JSON.parse(raw) as SessionUser;
         } catch {
-            return value;
+            return null;
         }
     },
 
-    remove(key: SessionKey): void {
-        localStorage.removeItem(key);
+    setLogin(user: SessionUser): void {
+        localStorage.setItem(USER_KEY, JSON.stringify(user));
         broadcast({ type: "auth-changed", at: Date.now() });
-    },
-
-    clear(): void {
-        // Only touch auth keys; never wipe unrelated app state.
-        for (const key of AUTH_KEYS) {
-            localStorage.removeItem(key);
-        }
-        broadcast({ type: "auth-changed", at: Date.now() });
-    },
-    setTokens(
-        accessToken: string,
-        refreshToken: string,
-    ):  void {
-        this.set(SESSION_KEYS.ACCESS_TOKEN, accessToken);
-        this.set(SESSION_KEYS.REFRESH_TOKEN, refreshToken);
-    },
-    setLogin(
-        accessToken: string,
-        refreshToken: string,
-        user: SessionUser
-    ): void {
-        this.set(SESSION_KEYS.ACCESS_TOKEN, accessToken);
-        this.set(SESSION_KEYS.REFRESH_TOKEN, refreshToken);
-        this.set(SESSION_KEYS.USER, user);
-    },
-
-    getAccessToken(): string | null {
-        return localStorage.getItem(
-            SESSION_KEYS.ACCESS_TOKEN
-        );
-    },
-
-    getRefreshToken(): string | null {
-        return localStorage.getItem(
-            SESSION_KEYS.REFRESH_TOKEN
-        );
-    },
-
-    getUser(): SessionUser | null {
-        return this.get<SessionUser>(
-            SESSION_KEYS.USER
-        ) as SessionUser | null;
-    },
-
-    setUser(user: SessionUser): void {
-        this.set(SESSION_KEYS.USER, user);
     },
 
     isAuthenticated(): boolean {
-        return !!this.getAccessToken();
+        return !!this.getUser();
     },
 
     getRole(): string | null {
-        const user = this.getUser();
-        const role = (user as { role?: unknown } | null)?.role;
+        const role = this.getUser()?.role;
         return typeof role === "string" && role.trim() ? role : null;
     },
 
@@ -124,8 +56,8 @@ export const sessionManager = {
     },
 
     logout(): void {
-        this.remove(SESSION_KEYS.ACCESS_TOKEN);
-        this.remove(SESSION_KEYS.REFRESH_TOKEN);
-        this.remove(SESSION_KEYS.USER);
+        // Only touch the auth key; never wipe unrelated app state.
+        localStorage.removeItem(USER_KEY);
+        broadcast({ type: "auth-changed", at: Date.now() });
     },
 };

@@ -7,45 +7,30 @@ import {FastAPIConflictError, FastAPIValidationError} from "/@/api/errors";
 
 const API_URL = getApiUrl();
 
-let refreshPromise: Promise<string> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
-const refreshAccessToken = async (): Promise<string> => {
+const refreshSession = async (): Promise<void> => {
     if (refreshPromise) {
         return refreshPromise;
     }
 
     refreshPromise = (async () => {
-        const refreshToken = sessionManager.getRefreshToken();
-
-        if (!refreshToken) {
-            throw new Error("No refresh token available");
-        }
-
         try {
-            const response = await axios.post(
+            // Access and refresh tokens are httpOnly cookies; the browser
+            // sends and rotates them. Nothing to read or store here.
+            await axios.post(
                 `${API_URL}${API_ENDPOINTS.auth.refresh_token}`,
-                {
-                    refresh_token: refreshToken,
-                }
+                undefined,
+                {withCredentials: true}
             );
-
-            const {access_token, refresh_token} = response.data;
-
-            sessionManager.setTokens(
-                access_token,
-                refresh_token
-            );
-
-            return access_token;
-
-        } catch (error) {
-            sessionManager.clear();
+        } catch {
+            sessionManager.logout();
             throw new Error("Session expired");
         }
     })();
 
     try {
-        return await refreshPromise;
+        await refreshPromise;
     } finally {
         refreshPromise = null;
     }
@@ -53,23 +38,15 @@ const refreshAccessToken = async (): Promise<string> => {
 
 const axiosClient: AxiosInstance = axios.create({
     baseURL: API_URL,
+    // Send the auth cookies on every request.
+    withCredentials: true,
     headers: {
         "Content-Type": "application/json",
+        // Tells the backend this is the browser app: tokens stay in
+        // httpOnly cookies and never come back in a response body.
+        "X-Auth-Transport": "cookie",
     },
 });
-
-axiosClient.interceptors.request.use(
-    (config) => {
-        const accessToken = sessionManager.getAccessToken();
-
-        if (accessToken) {
-            config.headers.Authorization = `Bearer ${accessToken}`;
-        }
-
-        return config;
-    }
-);
-
 
 /*
  * Response interceptor
@@ -89,20 +66,8 @@ axiosClient.interceptors.response.use(
         ) {
             originalRequest._retry = true;
 
-            try {
-                const accessToken = await refreshAccessToken();
-
-                originalRequest.headers = {
-                    ...originalRequest.headers,
-                    Authorization: `Bearer ${accessToken}`,
-                };
-
-                return axiosClient(originalRequest);
-
-            } catch (refreshError) {
-                sessionManager.clear();
-                throw refreshError;
-            }
+            await refreshSession();
+            return axiosClient(originalRequest);
         }
 
         if (error.response?.status === 422) {

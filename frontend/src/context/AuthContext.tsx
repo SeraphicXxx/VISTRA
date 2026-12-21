@@ -38,8 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const value: AuthContextValue = {
         user,
-        isAuthenticated: !!user || sessionManager.isAuthenticated(),
-        isStaff: sessionManager.isStaff(),
+        isAuthenticated: !!user,
+        isStaff: (user?.role ?? "").toLowerCase() === "staff",
         logout,
     };
 
