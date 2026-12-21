@@ -8,7 +8,7 @@ VISTRA's frontend uses a **Layered Frontend Architecture with domain-scoped API 
 
 - **React 19** + **Vite** + **TypeScript** + **Tailwind CSS**
 - **React Router** for client-side routing with role-based guards (staff vs patient portals)
-- **Axios** as the HTTP client with centralized interceptors for Bearer token injection, automatic token refresh, and error mapping (422→validation error, 409→conflict)
+- **Axios** as the HTTP client (`withCredentials: true`) with automatic cookie-based token refresh on 401 and error mapping (422→validation error, 409→conflict); tokens live in `HttpOnly` cookies set by the backend
 - **TanStack Query v5** for server state management with custom hook factories (`visitQuery.ts`)
 - **React Hook Form + Zod** (stated convention, though login forms use manual validation)
 - **React Context** for auth state and table/pagination state
@@ -20,7 +20,7 @@ VISTRA's frontend uses a **Layered Frontend Architecture with domain-scoped API 
 The frontend has a sound foundational architecture with clear separation between the data access layer (Axios → domain API modules → React Query hooks → components) and the presentation layer. The Axios client with token refresh deduplication and the React Query setup are particular strengths. However, the codebase suffers from:
 
 1. **No automated testing** — zero test coverage, making every change a manual verification risk
-2. **localStorage token storage** — XSS vulnerability that could lead to full account compromise
+2. ~~**localStorage token storage** — XSS vulnerability that could lead to full account compromise~~ — **FIXED**: tokens moved to `HttpOnly` cookies set by the backend (FINDING-H2 / FINDING-14)
 3. **Hybrid .ts/.js language mix** with inconsistent lint coverage
 4. **Manual frontend-backend type synchronization** — runtime type mismatch risk
 5. **Duplicate login logic** across staff and patient portals
@@ -29,7 +29,7 @@ The frontend has a sound foundational architecture with clear separation between
 
 | Strength | Evidence |
 |----------|----------|
-| Centralized Axios client with interceptors | `src/api/axios_client.ts` — Bearer token injection, 401 refresh with deduplication, 422/409 error mapping |
+| Centralized Axios client with interceptors | `src/api/axios_client.ts` — `withCredentials: true` cookie auth, 401 cookie refresh with deduplication, 422/409 error mapping |
 | React Query v5 for server state | `src/hooks/query/` — domain-specific hooks with factories (`visitQuery.ts`) |
 | Role-based route guards | `src/routes/` — ProtectedRoute, ProtectedPatientRoute, RequireModule |
 | Clean API endpoint configuration | `src/config/ApiConfig.ts` — all `/api/v1` endpoints centralized |
@@ -40,7 +40,7 @@ The frontend has a sound foundational architecture with clear separation between
 | Weakness | Severity | Finding ID |
 |----------|----------|------------|
 | No automated testing framework | HIGH | H1 |
-| Tokens stored in localStorage (XSS risk) | HIGH | H2 |
+| Tokens stored in localStorage (XSS risk) — **FIXED** via httpOnly cookies | HIGH (fixed) | H2 |
 | Duplicate login logic (staff vs patient) | MEDIUM | M1 |
 | Hybrid .ts/.js with inconsistent linting | MEDIUM | M2 |
 | Inconsistent API abstraction usage | MEDIUM | M3 |
@@ -51,7 +51,7 @@ The frontend has a sound foundational architecture with clear separation between
 ### Most Important Recommendations
 
 1. **Add Vitest + React Testing Library + Playwright** (Phase 1, HIGH priority)
-2. **Migrate token storage away from localStorage** or add strict CSP (Phase 1, HIGH priority)
+2. ~~**Migrate token storage away from localStorage**~~ **Done** — tokens are now `HttpOnly` cookies (FINDING-H2 fixed); a strict CSP remains a follow-up hardening step
 3. **Consolidate login logic** into a single shared hook (Phase 2, MEDIUM priority)
 4. **Standardize API data access** on one convention (resource.ts helpers OR apiClient) (Phase 2)
 5. **Eliminate `any` types** and define proper interfaces (Phase 2)
@@ -92,7 +92,7 @@ No application source files were modified during this audit. All findings are ev
 | Feature separation | 3/5 | Acceptable |
 | API integration | 4/5 | Good |
 | State management | 4/5 | Good |
-| Authentication and authorization | 2/5 | Needs significant improvement |
+| Authentication and authorization | 2/5 | Needs significant improvement (FINDING-H2 localStorage tokens fixed via httpOnly cookies; rescore on re-audit) |
 | Routing | 4/5 | Good |
 | Type safety | 3/5 | Acceptable |
 | Error handling | 4/5 | Good |
@@ -105,6 +105,6 @@ No application source files were modified during this audit. All findings are ev
 ## Areas Requiring Additional Investigation
 
 1. **Backend/OpenAPI type generation:** Verify the backend `/docs` endpoint provides a complete OpenAPI spec that could be used to auto-generate frontend TypeScript types.
-2. **httpOnly cookie feasibility:** Confirm whether the backend can set authentication cookies as `httpOnly` to eliminate localStorage token exposure.
+2. **httpOnly cookie feasibility (RESOLVED):** Implemented. The backend sets `access_token` and `refresh_token` as `HttpOnly` cookies on `/auth/login/` and `/auth/refresh/`, clears them on `/auth/logout/`, and reads Bearer first then the cookie. Web responses omit body tokens; Bearer stays for Postman/mobile. A CSRF `Origin` check guards unsafe methods, and the frontend stores only the non-secret `user` profile.
 3. **CSP configuration:** Review whether a Content Security Policy is deployed to mitigate XSS risks regardless of token storage mechanism.
 4. **Production deployment:** The `.env` references `VITE_PROD_API_URL="https://vistra-m5it.vercel.app"` — verify this matches the actual production backend.

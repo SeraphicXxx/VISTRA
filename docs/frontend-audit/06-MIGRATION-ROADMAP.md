@@ -35,7 +35,9 @@ No application source files are modified by this document. This is a planning ar
 
 ---
 
-### Task 1.2: Migrate token storage away from localStorage (or harden XSS defenses)
+### Task 1.2: Migrate token storage away from localStorage (or harden XSS defenses) — DONE (FIXED)
+
+**Status:** Implemented with httpOnly cookies. See "Resolution" under FINDING-14 in `03-DETAILED-FINDINGS.md` and under FINDING-H2 in `04-RISK-ASSESSMENT.md`. Summary: the backend sets/reads/clears `access_token` and `refresh_token` as `HttpOnly` cookies on `/auth/login/`, `/auth/refresh/` and `/auth/logout/`; web responses omit body tokens while Bearer auth stays for Postman/mobile; a CSRF `Origin` check guards unsafe methods; the frontend stores only the non-secret `user` profile and refreshes via a cookie-only POST with no body. Verified in Chrome through the login page (login, refresh, logout). A strict Content Security Policy is still a separate follow-up.
 
 **Objective:** Reduce XSS risk from token theft via localStorage.
 

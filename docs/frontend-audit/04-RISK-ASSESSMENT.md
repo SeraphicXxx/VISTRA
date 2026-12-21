@@ -17,7 +17,7 @@ This document classifies findings from the detailed audit (03-DETAILED-FINDINGS.
 
 None identified. No CRITICAL severity issues were found in the frontend codebase.
 
-**Note:** The backend remains the authoritative security boundary. The frontend's localStorage token storage (FINDING-14) is classified as HIGH, not CRITICAL, because the backend enforces authorization via Supabase RLS and JWT validation regardless of frontend token storage.
+**Note:** The backend remains the authoritative security boundary and enforces authorization via Supabase RLS and JWT validation. The former frontend localStorage token storage (FINDING-14 / FINDING-H2) was classified HIGH and is now **FIXED**: tokens live in httpOnly cookies set by the backend and are never readable by page JavaScript.
 
 ---
 
@@ -39,19 +39,26 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-H2: Authentication tokens stored in localStorage (XSS vulnerability)
+### FINDING-H2: Authentication tokens stored in localStorage (XSS vulnerability) — FIXED
 
 **Finding ID:** FINDING-14  
 **Title:** Tokens stored in localStorage — XSS vulnerability  
-**Severity:** HIGH  
+**Severity:** HIGH (original) — **Status: FIXED**  
 **Category:** Authentication  
-**Affected Files:** `../../frontend/src/utils/SessionManager.ts`  
-**Observed Implementation:** `sessionManager.set()` uses `localStorage.setItem()` for `access_token`, `refresh_token`, and `user`. All token reads use `localStorage.getItem()`.  
+**Affected Files:** `../../frontend/src/utils/SessionManager.ts` (original), plus `../../frontend/src/api/axios_client.ts`, `../../backend/app/routes/auth.py`, `../../backend/app/config/auth_cookies.py`, `../../backend/app/main.py`  
+**Observed Implementation (before fix):** `sessionManager.set()` used `localStorage.setItem()` for `access_token`, `refresh_token`, and `user`. All token reads used `localStorage.getItem()`.  
 **Problem:** localStorage is accessible by any JavaScript running on the page. If an attacker can execute JavaScript (via a compromised npm dependency or XSS vulnerability), they can steal both access and refresh tokens.  
 **Potential Impact:** Complete account compromise. An attacker with the refresh token can obtain new access tokens indefinitely, impersonating the user. Patient data exposure via compromised staff or patient accounts.  
-**Evidence:** `SessionManager.ts` lines 25-33, 78-88 — `localStorage.setItem` / `localStorage.getItem` for all token keys.  
+**Evidence (before fix):** `SessionManager.ts` lines 26, 79, 85 — `localStorage.setItem` / `localStorage.getItem` for all token keys.  
 **Implementation Priority:** HIGH  
-**Estimated Complexity:** HIGH (requires backend coordination for httpOnly cookies, or architectural change to sessionStorage with shorter token lifetimes)
+**Estimated Complexity:** HIGH (requires backend coordination for httpOnly cookies, or architectural change to sessionStorage with shorter token lifetimes)  
+**Resolution — new cookie auth design:**  
+- **Transport:** `POST /auth/login/` and `POST /auth/refresh/` set `access_token` and `refresh_token` as `HttpOnly` cookies (`Path=/`; `SameSite` from `AUTH_COOKIE_SAMESITE` — `lax` in prod, `none` + `Secure` in local dev; `Secure` in prod). `POST /auth/logout/` clears both cookies.  
+- **Auth dependencies:** `get_access_token` (`backend/app/config/auth_cookies.py`) reads `Authorization: Bearer` first, then the `access_token` cookie. `get_current_user` and `get_supabase_for_user` depend on it, so Postman, scripts and the future mobile client keep Bearer auth.  
+- **Web vs Bearer split:** web callers (`X-Auth-Transport: cookie` header or `Origin` header) get tokens only in cookies — the login body has `success` and `user`. Refresh returns body tokens only when the caller sends `refresh_token` in the body; a cookie-sourced refresh returns `{"success": true}` plus new cookies.  
+- **CSRF guard:** `backend/app/main.py` rejects unsafe requests (POST/PUT/PATCH/DELETE) whose `Origin` is not the configured frontend (403). Requests without `Origin` pass. In dev the loopback twin (`localhost` / `127.0.0.1` on the frontend port) is allowed for CORS and the Origin check.  
+- **Frontend:** `SessionManager` now stores only the non-secret `user` profile. `axios_client.ts` sets `withCredentials: true`, sends `X-Auth-Transport: cookie`, and on 401 calls `/auth/refresh/` with no body and retries. `AuthContext` derives `isAuthenticated` and `isStaff` from `user`.  
+- **Verified:** Chrome login-page run (login, forced 401 refresh, sidebar logout, post-logout redirect); `document.cookie` empty, `localStorage` has only `user`, cookies are `HttpOnly; Secure; SameSite=None` and cleared on logout. Postman Admin collection keeps Bearer auth and adds a cookie-only refresh check (`Auth/Cookie Session Check`).
 
 ---
 
@@ -368,7 +375,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 | Severity | Count | Finding IDs |
 |----------|-------|-------------|
 | CRITICAL | 0 | — |
-| HIGH | 2 | H1 (testing), H2 (localStorage tokens) |
+| HIGH | 2 (1 fixed) | H1 (testing), H2 (localStorage tokens — FIXED: httpOnly cookies) |
 | MEDIUM | 11 | M1-M11 |
 | LOW | 10 | L1-L10 |
 | **Total** | **23** | |
@@ -378,7 +385,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 ## Top 5 Risks by Impact
 
 1. **No automated testing** (HIGH) — every change is unvalidated
-2. **localStorage token storage** (HIGH) — XSS can lead to full account compromise
+2. **localStorage token storage** (HIGH, **FIXED**) — was XSS account compromise risk; resolved by moving tokens to httpOnly cookies set by the backend
 3. **Manual frontend-backend type sync** (MEDIUM) — runtime type mismatches likely over time
 4. **No render optimization** (MEDIUM) — performance risk as app grows
 5. **Duplicate login logic** (MEDIUM) — inconsistency risk between portals

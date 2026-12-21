@@ -50,13 +50,12 @@ Browser
 
 ### Axios Client (`src/api/axios_client.ts`)
 
-Single Axios instance created with `baseURL` from `getApiUrl()`. Two interceptors:
+Single Axios instance created with `baseURL` from `getApiUrl()` and `withCredentials: true`, plus default headers `Content-Type: application/json` and `X-Auth-Transport: cookie` (tells the backend to keep tokens out of response bodies). No request interceptor is needed — the browser attaches the `HttpOnly` auth cookies.
 
-1. **Request interceptor**: Injects `Authorization: Bearer <access_token>` from `sessionManager.getAccessToken()`.
-2. **Response interceptor**:
-   - `401` → attempts silent token refresh via `/auth/refresh/` (deduplicated with `refreshPromise`). On refresh failure, clears session and throws.
-   - `422` → throws `FastAPIValidationError` (with validation detail array).
-   - `409` → throws `FastAPIConflictError`.
+**Response interceptor**:
+- `401` → attempts silent token refresh by calling `POST /auth/refresh/` with no body (the refresh token comes from its cookie; the response sets new cookies). Deduplicated with `refreshPromise`. On refresh failure, logs the user out and throws.
+- `422` → throws `FastAPIValidationError` (with validation detail array).
+- `409` → throws `FastAPIConflictError`.
 
 ### Generic Resource Helpers (`src/api/resource.ts`)
 
@@ -136,16 +135,25 @@ Each domain has a model class that maps raw API response data to a typed UI mode
 
 ## 5. Authentication & Session Management
 
+### Cookie auth design (FINDING-H2 fix)
+
+Access and refresh tokens are stored in **httpOnly cookies** set by the backend. Page JavaScript never reads or writes them.
+
+- **Login** (`POST /auth/login/`): web requests (`X-Auth-Transport: cookie` or `Origin`) receive `success` and `user` in the body; tokens go only into `Set-Cookie`. Bearer clients (Postman, scripts, mobile) still get tokens in the body.
+- **Cookies**: `access_token` and `refresh_token`, both `HttpOnly`, `Path=/`, `Secure` in prod, `SameSite` from `AUTH_COOKIE_SAMESITE` — `lax` in prod, `none` + `Secure` in local dev (the dev web app on `localhost:5173` and API on `127.0.0.1:8000` are different sites).
+- **Refresh** (`POST /auth/refresh/`): reads `refresh_token` from the body if present, otherwise from the cookie. Body tokens are returned only to callers that supplied the body token; a cookie-sourced refresh returns `{"success": true}` and sets new cookies.
+- **Logout** (`POST /auth/logout/`): revokes the session, then clears both cookies.
+- **Backend read order**: `get_access_token` (`backend/app/config/auth_cookies.py`) checks `Authorization: Bearer` first, then the `access_token` cookie. `get_current_user` and `get_supabase_for_user` both depend on it.
+- **CSRF guard**: `backend/app/main.py` rejects unsafe methods (POST/PUT/PATCH/DELETE) with an `Origin` header that is not the configured frontend (403). Requests without `Origin` pass. In dev, `localhost` and `127.0.0.1` on the frontend port are both allowed.
+
 ### SessionManager (`src/utils/SessionManager.ts`)
 
-Stores three keys in **localStorage** (shared across tabs):
-- `access_token`
-- `refresh_token`
-- `user` (SessionUser: id, user_id, email, role)
+Stores one key in **localStorage** (shared across tabs):
+- `user` (SessionUser: id, user_id, email, role) — non-secret profile used for UI state and route guards
 
-Exposes: `setTokens()`, `setLogin()`, `getAccessToken()`, `getRefreshToken()`, `getUser()`, `isAuthenticated()`, `getRole()`, `isStaff()`, `isPatientLike()`, `logout()`, `clear()`.
+Exposes: `setLogin(user)`, `getUser()`, `isAuthenticated()`, `getRole()`, `isStaff()`, `isPatientLike()`, `logout()`.
 
-Every `set`/`remove`/`clear` broadcasts an `auth-changed` message via `syncBus`.
+`setLogin` and `logout` broadcast an `auth-changed` message via `syncBus`. No token is stored client-side.
 
 ### AuthContext (`src/context/AuthContext.tsx`)
 
@@ -154,9 +162,9 @@ Provides: `user`, `isAuthenticated`, `isStaff`, `logout()`. Listens to `syncBus`
 ### Token Refresh
 
 Handled in `axios_client.ts` response interceptor:
-- `401` on non-login endpoint → silent refresh via `/auth/refresh/`
+- `401` on non-login endpoint → silent `POST /auth/refresh/` with `withCredentials: true` and no body; the backend rotates the cookies
 - Concurrent 401s are deduplicated via `refreshPromise`
-- Refresh failure → `sessionManager.clear()` → redirects to login
+- Refresh failure → `sessionManager.logout()` → redirects to login
 
 ### Route Guards
 
@@ -254,7 +262,7 @@ sequenceDiagram
     H->>A: getAllPatientProfiles(filters)
     A->>R: listResource(url, filters)
     R->>X: apiClient(url, {method, params, signal})
-    X->>X: Request interceptor: inject Bearer token
+    X->>X: Browser attaches httpOnly auth cookies (withCredentials)
     X->>B: HTTP request
     B-->>X: HTTP response (200 / 401 / 422 / 409)
     X->>X: Response interceptor: handle 401 refresh, 422→validation error, 409→conflict
@@ -280,12 +288,12 @@ sequenceDiagram
     L->>H: login(credentials)
     H->>A: login(request)
     A->>X: sendResource("POST", /auth/login/, request)
-    X->>B: POST /auth/login/
-    B-->>X: {access_token, refresh_token, user}
+    X->>B: POST /auth/login/ (X-Auth-Transport: cookie)
+    B-->>X: Set-Cookie: access_token, refresh_token (httpOnly) + {success, user}
     X-->>A: data
     A-->>H: data
-    H->>S: setLogin(access_token, refresh_token, user)
-    S->>S: localStorage.setItem ×3 + broadcast auth-changed
+    H->>S: setLogin(user)
+    S->>S: localStorage user + broadcast auth-changed
     H-->>L: success
     L->>Router: Navigate to dashboard
 ```
@@ -299,14 +307,13 @@ sequenceDiagram
     participant B as Backend
     participant S as SessionManager
 
-    C->>X: API request with Bearer token
+    C->>X: API request (cookie sent by browser)
     X->>B: HTTP request
     B-->>X: 401 Unauthorized
     X->>X: Check _retry flag, check refreshPromise
-    X->>B: POST /auth/refresh/ (refresh_token)
-    B-->>X: {access_token, refresh_token}
-    X->>S: setTokens(new access_token, new refresh_token)
-    X->>X: Retry original request with new token
+    X->>B: POST /auth/refresh/ (no body; refresh_token cookie)
+    B-->>X: {success: true} + Set-Cookie: new access/refresh tokens
+    X->>X: Retry original request (new cookies attached by browser)
     X-->>C: Successful response
 ```
 
@@ -317,7 +324,7 @@ sequenceDiagram
 | Pattern | Layered Frontend Architecture with domain API modules |
 | Separation of concerns | Partially followed — API layer separated, but some business logic leaks into components/hooks |
 | Server state | TanStack Query v5 — well-implemented with factories |
-| Auth | localStorage-based with auto-refresh; cross-tab sync |
+| Auth | httpOnly cookie-based (FINDING-H2 fixed) with cookie-only auto-refresh; `user` profile in localStorage; cross-tab sync |
 | Routing | React Router with role-based guards and module gates |
 | Forms | react-hook-form + zod |
 | Styling | Tailwind CSS |

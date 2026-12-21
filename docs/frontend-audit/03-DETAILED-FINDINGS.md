@@ -124,7 +124,7 @@ This document presents the detailed code audit findings, organized by the audit 
 
 **Observed Implementation:** Both `useLogin()` and `usePatientLogin()` implement nearly identical mutation logic:
 - Call `login()` from `auth.api.ts`
-- On success: `sessionManager.setLogin(access_token, refresh_token, data.user)`
+- On success: `sessionManager.setLogin(data.user)` (tokens arrive as httpOnly cookies)
 - Error handling: `axios.isAxiosError(mutation.error) ? ...`
 
 The only difference is the form state interface (`LoginRequest` vs `PatientLoginFormState`) and field names.
@@ -174,11 +174,11 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 **Affected Files:** `../../frontend/src/api/axios_client.ts`
 
 **Observed Implementation:** Single Axios instance with:
-- Request interceptor: injects Bearer token from `sessionManager.getAccessToken()`
-- Response interceptor: handles 401 (silent refresh with deduplication), 422 (validation error), 409 (conflict error)
+- `withCredentials: true` — the browser sends the httpOnly auth cookies on every request; no request interceptor injects a `Bearer` header
+- Response interceptor: handles 401 (silent cookie refresh with deduplication), 422 (validation error), 409 (conflict error)
 - `apiClient<T>()` wrapper returns `{response, data}`
 
-**Assessment:** This is a well-implemented data access layer. The token refresh deduplication (`refreshPromise`) prevents concurrent refresh races.
+**Assessment:** This is a well-implemented data access layer. The token refresh deduplication (`refreshPromise`) prevents concurrent refresh races. (Updated after FINDING-14 fix: tokens moved from `localStorage` to httpOnly cookies, so the former Bearer request interceptor was removed.)
 
 **Evidence:** `axios_client.ts` lines 54-142.
 
@@ -272,7 +272,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 - **Global client state:** `AuthContext` (auth), `TableContext` (table pagination), `PaginatedContext` (6 typed paginated contexts)
 - **Server state:** TanStack Query v5 with domain-specific hooks
 
-**Assessment:** State is appropriately categorized. Server state is in React Query, UI state is local/context, and auth state is in AuthContext + localStorage.
+**Assessment:** State is appropriately categorized. Server state is in React Query, UI state is local/context, and auth state is in AuthContext (tokens are httpOnly cookies; only the non-secret user profile is kept in localStorage).
 
 **Evidence:** `AuthContext.tsx`, `TableContext.tsx`, `PaginatedContext.ts`, `hooks/query/*.ts`.
 
@@ -303,22 +303,30 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ### FINDING-14: Tokens stored in localStorage — XSS vulnerability
 
-**Severity:** HIGH  
+**Severity:** HIGH (original) — **Status: FIXED**  
 **Category:** Authentication  
-**Affected Files:** `../../frontend/src/utils/SessionManager.ts`
+**Affected Files:** `../../frontend/src/utils/SessionManager.ts`, `../../frontend/src/api/axios_client.ts`, `../../backend/app/routes/auth.py`, `../../backend/app/config/auth_cookies.py`
 
-**Observed Implementation:** `sessionManager.set()` uses `localStorage.setItem()` for `access_token`, `refresh_token`, and `user`. `getAccessToken()` reads from `localStorage`.
+**Observed Implementation (before fix):** `sessionManager.set()` used `localStorage.setItem()` for `access_token`, `refresh_token`, and `user`. `getAccessToken()` read from `localStorage`.
 
 **Problem:** localStorage is accessible by any JavaScript running on the page, making it vulnerable to XSS attacks. If an attacker can execute JavaScript (via a compromised dependency or XSS vulnerability), they can steal both access and refresh tokens.
 
 **Potential Consequence:** Complete account compromise. An attacker with the refresh token can obtain new access tokens indefinitely.
 
-**Evidence:** `SessionManager.ts` lines 25-33, 78-88 — `localStorage.setItem` / `localStorage.getItem` for all token keys.
+**Evidence (before fix):** `SessionManager.ts` lines 26, 79, 85 — `localStorage.setItem` / `localStorage.getItem` for all token keys.
 
 **Recommended Improvement:** Consider `httpOnly` cookies for token storage (handled by backend) or `sessionStorage` with shorter token lifetimes. At minimum, ensure Content Security Policy (CSP) is strictly configured to mitigate XSS. Note: backend sets tokens via API response, frontend chooses storage mechanism.
 
 **Implementation Priority:** HIGH  
 **Estimated Complexity:** HIGH (requires backend coordination for httpOnly cookies)
+
+**Resolution (FIXED):** Tokens were moved to httpOnly cookies set by the backend; page JavaScript never reads or stores them.
+
+- **Cookie transport (`backend/app/config/auth_cookies.py`)**: `/auth/login/` and `/auth/refresh/` set `access_token` and `refresh_token` cookies with `HttpOnly`, `Path=/`, `SameSite` from `AUTH_COOKIE_SAMESITE` (`lax` in prod, `none` + `Secure` in local dev because `localhost:5173` and `127.0.0.1:8000` are different sites), and `Secure` in prod. `/auth/logout/` clears both cookies. `get_access_token` reads `Authorization: Bearer` first (Postman, scripts, mobile), then the `access_token` cookie; `get_current_user` and `get_supabase_for_user` both depend on it.
+- **Web vs Bearer split (`backend/app/routes/auth.py`)**: web callers (`X-Auth-Transport: cookie` header or any `Origin` header) get login tokens only in cookies — the JSON body has `success` and `user` only. Refresh returns body tokens only when the caller supplied `refresh_token` in the body; a cookie-sourced refresh always returns `{"success": true}` and new cookies, so XSS cannot read tokens from a refresh response.
+- **CSRF guard (`backend/app/main.py`)**: unsafe methods (POST/PUT/PATCH/DELETE) with an `Origin` header that is not the configured frontend get `403`. Requests without `Origin` (Postman, scripts) pass. In dev, `localhost` and `127.0.0.1` on the frontend port are both allowed for CORS and the Origin check.
+- **Frontend (`frontend/src/utils/SessionManager.ts`, `api/axios_client.ts`)**: `SessionManager` keeps only the non-secret `user` profile (`getUser`, `setLogin(user)`, `isAuthenticated`, `getRole`, `isStaff`, `isPatientLike`, `logout`). The Axios client uses `withCredentials: true` and sends `X-Auth-Transport: cookie`; on 401 it calls `/auth/refresh/` with no body and retries. No token is written to or read from `localStorage`.
+- **Verified**: real login page in Chrome (login, forced 401 refresh through `/auth/refresh/`, sidebar logout, post-logout redirect) showed `document.cookie` empty, `localStorage` containing only `user`, and `HttpOnly; Secure; SameSite=None` cookies cleared on logout. Postman Admin collection keeps Bearer auth and adds a cookie-only refresh check.
 
 ---
 
@@ -328,7 +336,9 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 **Category:** Authentication  
 **Affected Files:** `../../frontend/src/context/AuthContext.tsx`
 
-**Observed Implementation:** `isAuthenticated` is computed as `!!user || sessionManager.isAuthenticated()` which reads `localStorage.getItem('access_token')` on every render. `isStaff` calls `sessionManager.getRole()` which reads `localStorage` and parses JSON.
+**Observed Implementation (before FINDING-14 fix):** `isAuthenticated` was computed as `!!user || sessionManager.isAuthenticated()`, which read `localStorage.getItem('access_token')` on every render. `isStaff` called `sessionManager.getRole()`, which read `localStorage` and parsed JSON.
+
+**Update after FINDING-14 fix:** `access_token` is no longer in `localStorage`. `AuthContext` now uses `isAuthenticated: !!user` and derives `isStaff` from `user.role`; the remaining localStorage reads are the non-secret `user` profile.
 
 **Problem:** LocalStorage reads are synchronous but still I/O operations. Doing them on every render is wasteful. More importantly, the auth state is derived from localStorage rather than being a single source of truth in React state.
 
@@ -675,7 +685,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 | Feature separation | 3 | Domain-specific subdirectories exist, but flat root components blur boundaries |
 | API integration | 4 | Centralized axios client with interceptors, resource helpers, domain API modules — well-structured |
 | State management | 4 | React Query v5 for server state, Context for UI state, appropriate separation |
-| Authentication and authorization | 2 | localStorage token storage (XSS risk), role inference from ID pattern, no proactive token refresh |
+| Authentication and authorization | 2 (FINDING-H2 fixed; rescore on re-audit) | localStorage token storage (XSS risk) — FIXED via httpOnly cookies; remaining: role inference from ID pattern, no proactive token refresh |
 | Routing | 4 | React Router with role-based guards, centralized path constants, module gates |
 | Type safety | 3 | TypeScript with strict mode, but `any` usage, `Record<string, unknown>`, and manual type sync with backend |
 | Error handling | 4 | Consistent axios interceptor mapping, React Query error toasts, ErrorBoundary |

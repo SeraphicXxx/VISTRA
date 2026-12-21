@@ -207,7 +207,7 @@ src/
 │   ├── PatientLayout.tsx         # Patient portal layout (sidebar + header)
 │   └── PublicLayout.jsx          # Public landing layout
 ├── utils/
-│   ├── SessionManager.ts         # localStorage token/session management
+│   ├── SessionManager.ts         # non-secret user profile state (tokens are httpOnly cookies)
 │   ├── syncBus.ts                # Cross-tab sync (BroadcastChannel + storage events)
 │   ├── ApiHelper.ts, DateUtils.ts, Formatters.ts, etc.
 │   ├── NewPatientUtils.jsx, NewPatientValidation.jsx
@@ -224,7 +224,7 @@ src/
 1. **Hybrid language**: Mix of `.tsx`, `.ts`, `.jsx`, `.js` files. ESLint only covers `.js`/`.jsx`; TypeScript files rely on `tsc --noEmit`.
 2. **No dedicated test runner**: No Jest, Vitest, or Playwright in `devDependencies`.
 3. **No state management library beyond React Query**: No Redux, Zustand, or Context for global UI state (aside from AuthContext and TableContext).
-4. **Axios is the HTTP client**: Centralized in `axios_client.ts` with request/response interceptors for Bearer token injection and automatic token refresh.
+4. **Axios is the HTTP client**: Centralized in `axios_client.ts` (`withCredentials: true`) with automatic cookie-based token refresh on 401 and error mapping (422/409).
 5. **React Query v5**: Used for all server state with custom hook factories in `visitQuery.ts`.
 6. **Dual portal**: Staff portal (`/staff/*`) and Patient portal (`/patient/*`) with separate layouts and route guards.
-7. **Authentication stored in localStorage**: Access token, refresh token, and user object all persisted via `SessionManager`.
+7. **Cookie-based authentication (FINDING-H2 fixed)**: Access and refresh tokens are `HttpOnly` cookies set, refreshed and cleared by the backend; page JavaScript never reads them. `SessionManager` persists only the non-secret user profile in localStorage. Bearer auth remains for Postman/mobile.

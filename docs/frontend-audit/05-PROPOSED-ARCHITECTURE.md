@@ -153,12 +153,12 @@ Move from the current mixed structure (pages/ + components/ + hooks/ at root) to
 
 ### 3.2 Consolidated authentication
 
-**Problem (FINDING-M1, FINDING-H2):** Duplicate login logic in `UseLogin.ts` and `UsePatientLogin.ts`. Tokens in localStorage.
+**Problem (FINDING-M1; FINDING-H2 now fixed):** Duplicate login logic in `UseLogin.ts` and `UsePatientLogin.ts`. Tokens in localStorage. **(FINDING-H2 is FIXED — tokens now live in httpOnly cookies set by the backend; only the non-secret `user` profile is stored client-side. The cookie bullet below is already implemented.)**
 
 **Proposed:**
 - Single `useAuthLogin()` hook in `features/auth/hooks.ts` that handles mutation + session storage
 - Parameterized by credential transformation (staff ID vs patient ID)
-- Evaluate migrating token storage to `httpOnly` cookies (backend sets cookie, frontend reads nothing) — if not possible, at minimum add strict CSP and consider `sessionStorage` with short token lifetimes
+- ~~Evaluate migrating token storage to `httpOnly` cookies~~ Done: `httpOnly` cookies (backend sets/refreshes/clears them; frontend reads nothing), plus a CSRF `Origin` check and cookie-only refresh. A strict CSP is still recommended as defense in depth
 
 ### 3.3 Standardized data access layer
 
@@ -225,7 +225,7 @@ Browser
 │   └── Patient routes (ProtectedPatientRoute) → features/patient/pages
 │
 ├── lib/api/client.ts (axios)
-│   ├── Request interceptor: Bearer token from lib/auth/session.ts
+│   ├── Requests: browser sends httpOnly auth cookies (withCredentials)
 │   └── Response interceptor: 401→refresh, 422→validation, 409→conflict
 │
 ├── lib/api/config.ts (API_ENDPOINTS)
@@ -240,7 +240,7 @@ Browser
 | State Type | Owner | Location |
 |------------|-------|----------|
 | Server state (patients, appointments, etc.) | TanStack Query | `features/*/hooks.ts` |
-| Auth state (token, user, role) | Context + localStorage (or cookies) | `contexts/AuthContext.tsx` + `lib/auth/session.ts` |
+| Auth state (user, role; tokens in httpOnly cookies) | Context + localStorage (user profile only) | `contexts/AuthContext.tsx` + `lib/auth/session.ts` |
 | UI state (modals, form state, toggles) | Local `useState` | Components |
 | Table state (search, filters, pagination) | TableContext | `contexts/TableContext.tsx` |
 | Paginated list state | PaginatedContext (6 typed) | `contexts/PaginatedContext.ts` |
@@ -258,7 +258,7 @@ Communication flow:
 ```
 Frontend Feature Hook → lib/api/resource.ts → lib/api/client.ts (axios) → Backend /api/v1
                                                       │
-                                                      └─ Interceptor: Bearer token from lib/auth/session.ts
+                                                      └─ Cookies: httpOnly access/refresh cookies sent by browser
                                                       └─ Interceptor: 401→refresh, 422→validation error, 409→conflict
 ```
 
