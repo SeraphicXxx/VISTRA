@@ -24,6 +24,7 @@ scripts:
       pm.test("New access token is returned", function () {
           pm.expect(json).to.have.property("access_token");
           pm.environment.set("access_token", json.access_token);
+          pm.environment.set("refresh_token", json.refresh_token);
       });
     language: text/javascript
 order: 2000

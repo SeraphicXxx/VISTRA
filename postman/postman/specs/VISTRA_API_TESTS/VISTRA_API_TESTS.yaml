@@ -5,7 +5,7 @@ info:
   description: |-
     Mirror of the two Postman collections in this repo.
 
-    - `VISTRA API Tests - Admin` (42 requests, tag `Admin`)
+    - `VISTRA API Tests - Admin` (43 requests, tag `Admin`)
     - `VISTRA API Tests - Patient` (26 requests, tag `Patient`)
 
     Environments: `VISTRA local - Admin` and `VISTRA local - Patient`

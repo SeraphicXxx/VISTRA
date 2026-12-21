@@ -1,0 +1,37 @@
+$kind: http-request
+description: 'Web cookie flow. Sends no body and no Authorization header, so the refresh token must come from the httpOnly cookie set by Auth/Login - Staff and Auth/Refresh. Checks that tokens stay out of the body and that new httpOnly cookies are set. Run after Auth/Refresh.'
+url: "{{base_url}}/{{api_version}}/auth/refresh/"
+method: POST
+headers:
+  X-Auth-Transport: cookie
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Cookie refresh returns 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Cookie refresh keeps tokens out of the body", function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json).to.not.have.property("access_token");
+          pm.expect(json).to.not.have.property("refresh_token");
+      });
+
+      pm.test("Cookie refresh sets httpOnly auth cookies", function () {
+          const setCookies = pm.response.headers.all().filter(function (header) {
+              return header.key.toLowerCase() === "set-cookie";
+          });
+          const access = setCookies.find(function (header) {
+              return header.value.indexOf("access_token=") === 0;
+          });
+          const refresh = setCookies.find(function (header) {
+              return header.value.indexOf("refresh_token=") === 0;
+          });
+          pm.expect(access, "access_token Set-Cookie header").to.not.be.undefined;
+          pm.expect(refresh, "refresh_token Set-Cookie header").to.not.be.undefined;
+          pm.expect(access.value.toLowerCase()).to.include("httponly");
+          pm.expect(refresh.value.toLowerCase()).to.include("httponly");
+      });
+    language: text/javascript
+order: 2500
