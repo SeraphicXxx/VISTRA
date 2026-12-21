@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -26,17 +28,55 @@ async def rate_limit_exceeded_handler(request: Request, exc):
     )
 
 
+def _allowed_origins() -> list[str]:
+    """Frontend origin, plus its loopback twin in local dev.
+
+    Dev serves the web app on localhost:5173 and may be opened as
+    127.0.0.1:5173 (or the reverse). Both are the same machine.
+    """
+    origin = Config.frontend_url().rstrip("/")
+    origins = [origin]
+
+    if not Config.IS_PROD:
+        host = urlparse(origin).hostname
+        if host == "localhost":
+            origins.append(origin.replace("localhost", "127.0.0.1", 1))
+        elif host == "127.0.0.1":
+            origins.append(origin.replace("127.0.0.1", "localhost", 1))
+
+    return origins
+
+
+ALLOWED_ORIGINS = _allowed_origins()
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[Config.frontend_url()],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
 # Request latency + structured logging + security headers middleware.
+# Also the CSRF guard for cookie auth: a browser sends the Origin header on
+# cross-site unsafe requests, so reject any unsafe request whose Origin is not
+# the configured frontend. Requests without Origin (Postman, scripts) pass.
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if (
+        request.method in UNSAFE_METHODS
+        and origin
+        and origin.rstrip("/") not in ALLOWED_ORIGINS
+    ):
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"success": False, "detail": "Origin not allowed"},
+        )
+
     start = time.time()
     response = await call_next(request)
     duration_ms = round((time.time() - start) * 1000, 2)

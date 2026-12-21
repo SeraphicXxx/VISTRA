@@ -1,12 +1,10 @@
+from app.config.auth_cookies import get_access_token
 from app.config.settings import Config
 from fastapi import Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from supabase import create_client, Client
 import logging
 
 logger = logging.getLogger(__name__)
-
-security = HTTPBearer()
 
 
 def _base_client(key: str | None = None) -> Client:
@@ -23,11 +21,11 @@ supabase: Client = _base_client()
 
 
 def get_supabase_for_user(
-        credentials: HTTPAuthorizationCredentials = Depends(security)
+        access_token: str = Depends(get_access_token)
 ):
     client = _base_client()
 
-    client.postgrest.auth(credentials.credentials)
+    client.postgrest.auth(access_token)
 
     return client
 

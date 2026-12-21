@@ -17,6 +17,11 @@ class Config:
 
     IS_PROD = os.getenv("IS_PROD", "false").lower() == "true"
 
+    # SameSite mode for the auth cookies: lax, strict or none. Empty = auto:
+    # lax in prod, none in local dev (the web app on localhost:5173 and the
+    # API on 127.0.0.1:8000 are different sites, so Lax cookies are not sent).
+    AUTH_COOKIE_SAMESITE = os.getenv("AUTH_COOKIE_SAMESITE", "").lower()
+
     LOCAL_FRONTEND_URL = os.getenv("LOCAL_FRONTEND_URL")
     PROD_FRONTEND_URL = os.getenv("PROD_FRONTEND_URL")
 
@@ -86,6 +91,13 @@ class Config:
             )
 
         cls.frontend_url()
+
+    @classmethod
+    def cookie_samesite(cls) -> str:
+        if cls.AUTH_COOKIE_SAMESITE in ("lax", "strict", "none"):
+            return cls.AUTH_COOKIE_SAMESITE
+
+        return "lax" if cls.IS_PROD else "none"
 
     @classmethod
     def ml_service_url(cls) -> str:

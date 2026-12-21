@@ -1,10 +1,10 @@
 import logging
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials
 
+from app.config.auth_cookies import get_access_token
 from app.config.jwks import JWKSUnavailable, TokenRejected, verify_access_token
-from app.database.database_client import security, supabase
+from app.database.database_client import supabase
 from app.schemas.user import CurrentUser, PATIENT_ROLES, STAFF_ROLE, Role
 
 logger = logging.getLogger(__name__)
@@ -54,10 +54,8 @@ def _get_current_user_remote(access_token: str) -> CurrentUser:
 
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    access_token: str = Depends(get_access_token),
 ) -> CurrentUser:
-    access_token = credentials.credentials
-
     try:
         claims = verify_access_token(access_token)
     except TokenRejected as e:
