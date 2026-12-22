@@ -1,5 +1,5 @@
 $kind: http-request
-description: Needs the ML service to be running; without it the call returns 503. Run after Auth/Login - Staff.
+description: Needs the ML service to be running; without it the call returns 503 and the test is skipped with a reason. Run after Auth/Login - Staff.
 url: "{{base_url}}/{{api_version}}/screening/predict"
 method: POST
 headers:
@@ -16,6 +16,11 @@ body:
 scripts:
   - type: afterResponse
     code: |-
+      if (pm.response.code === 503) {
+          pm.test.skip("Screening skipped: the ML service is not running (the API returned 503). Start the screening service and run again.");
+          return;
+      }
+
       pm.test("Screening predict returns 200", function () {
           pm.response.to.have.status(200);
       });

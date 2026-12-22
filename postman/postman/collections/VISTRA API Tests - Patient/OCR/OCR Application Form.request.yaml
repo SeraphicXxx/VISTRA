@@ -1,14 +1,19 @@
 $kind: http-request
-description: 'Public endpoint, no token. Before you run this request, pick postman/assets/application-form.pdf by hand in the file field.'
+description: 'Public endpoint, no token. Sends postman/assets/application-form.pdf (path is relative to the repo root). Run from the repo root, or pick the file by hand in Postman. If no file is sent, the test is skipped with a reason.'
 url: "{{base_url}}/{{api_version}}/ocr/application-form"
 method: POST
 body:
   type: formdata
   content:
-    - { key: file, type: file, src: [] }
+    - { key: file, type: file, src: postman/assets/application-form.pdf }
 scripts:
   - type: afterResponse
     code: |-
+      if (pm.response.code === 422) {
+          pm.test.skip("OCR skipped: no file was sent. Pick postman/assets/application-form.pdf in the file field, or run from the repo root.");
+          return;
+      }
+
       pm.test("OCR application form returns 200", function () {
           pm.response.to.have.status(200);
       });

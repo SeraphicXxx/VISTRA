@@ -20,16 +20,21 @@ scripts:
       const recipient = (pm.environment.get("test_email") || "").trim();
 
       if (!recipient || recipient.endsWith("@example.com")) {
-          throw new Error(
-              "test_email is empty or is an example.com address. Enter a " +
-              "real address in the test_email environment variable, then " +
-              "run this request again."
+          pm.variables.set(
+              "email_skip_reason",
+              "Send Email skipped: test_email is empty or uses example.com. Set it to a real inbox in the environment, then run again."
           );
       }
 
     language: text/javascript
   - type: afterResponse
     code: |-
+      const skipReason = pm.variables.get("email_skip_reason");
+      if (skipReason) {
+          pm.test.skip(skipReason);
+          return;
+      }
+
       pm.test("Send email returns 200", function () {
           pm.response.to.have.status(200);
       });

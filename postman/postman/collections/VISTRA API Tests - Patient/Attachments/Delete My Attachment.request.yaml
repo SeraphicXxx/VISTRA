@@ -7,6 +7,11 @@ headers:
 scripts:
   - type: afterResponse
     code: |-
+      if (!pm.environment.get("attachment_id")) {
+          pm.test.skip("Delete skipped: attachment_id is not set. Upload my attachment first (the upload test skips when no file is sent).");
+          return;
+      }
+
       pm.test("Delete my attachment returns 200", function () {
           pm.response.to.have.status(200);
       });

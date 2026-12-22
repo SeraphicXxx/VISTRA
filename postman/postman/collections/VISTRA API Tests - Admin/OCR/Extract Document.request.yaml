@@ -1,5 +1,5 @@
 $kind: http-request
-description: 'Before you run this request, pick postman/assets/application-form.pdf by hand in the file field. Run after Auth/Login - Staff and Patients/Create Patient.'
+description: 'Sends postman/assets/application-form.pdf (path is relative to the repo root). Run from the repo root, or pick the file by hand in Postman. If no file is sent, the test is skipped with a reason. Run after Auth/Login - Staff and Patients/Create Patient.'
 url: "{{base_url}}/{{api_version}}/ocr/extract"
 method: POST
 headers:
@@ -8,15 +8,25 @@ body:
   type: formdata
   content:
     - { key: patient_id, type: text, value: '{{patient_id}}' }
-    - { key: file, type: file, src: [] }
+    - { key: file, type: file, src: postman/assets/application-form.pdf }
 scripts:
   - type: afterResponse
     code: |-
+      const json = pm.response.json();
+      const missingFile = pm.response.code === 422 && Array.isArray(json.detail) &&
+          json.detail.some(function (item) {
+              return Array.isArray(item.loc) && item.loc.indexOf("file") !== -1;
+          });
+
+      if (missingFile) {
+          pm.test.skip("OCR skipped: no file was sent. Pick postman/assets/application-form.pdf in the file field, or run from the repo root.");
+          return;
+      }
+
       pm.test("Extract document returns 201", function () {
           pm.response.to.have.status(201);
       });
 
-      const json = pm.response.json();
       pm.test("Document is extracted", function () {
           pm.expect(json.success).to.eql(true);
           pm.expect(json.data).to.have.property("document_id");
