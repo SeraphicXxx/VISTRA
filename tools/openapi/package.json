@@ -1,0 +1,12 @@
+{
+  "name": "vistra-openapi-tools",
+  "private": true,
+  "description": "OpenAPI type generation for the frontend. Kept separate from frontend/ because openapi-typescript needs the TypeScript 5 compiler API, and frontend/ uses TypeScript 7.",
+  "scripts": {
+    "generate": "openapi-typescript ../../frontend/openapi.json -o ../../frontend/src/api/schema/generated.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.0"
+  }
+}
