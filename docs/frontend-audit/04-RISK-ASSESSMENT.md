@@ -58,7 +58,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 - **Web vs Bearer split:** web callers (`X-Auth-Transport: cookie` header or `Origin` header) get tokens only in cookies — the login body has `success` and `user`. Refresh returns body tokens only when the caller sends `refresh_token` in the body; a cookie-sourced refresh returns `{"success": true}` plus new cookies.  
 - **CSRF guard:** `backend/app/main.py` rejects unsafe requests (POST/PUT/PATCH/DELETE) whose `Origin` is not the configured frontend (403). Requests without `Origin` pass. In dev the loopback twin (`localhost` / `127.0.0.1` on the frontend port) is allowed for CORS and the Origin check.  
 - **Frontend:** `SessionManager` now stores only the non-secret `user` profile. `axios_client.ts` sets `withCredentials: true`, sends `X-Auth-Transport: cookie`, and on 401 calls `/auth/refresh/` with no body and retries. `AuthContext` derives `isAuthenticated` and `isStaff` from `user`.  
-- **Verified:** Chrome login-page run (login, forced 401 refresh, sidebar logout, post-logout redirect); `document.cookie` empty, `localStorage` has only `user`, cookies are `HttpOnly; Secure; SameSite=None` and cleared on logout. Postman Admin collection keeps Bearer auth and adds a cookie-only refresh check (`Auth/Cookie Session Check`).
+- **Verified:** Chrome login-page run (login, forced 401 refresh, sidebar logout, post-logout redirect); `document.cookie` empty, `localStorage` has only `user`, cookies are `HttpOnly; Secure; SameSite=None` and cleared on logout. Both Postman collections keep Bearer auth and add a cookie-only refresh check (`Auth/Cookie Session Check`).
 
 ---
 
