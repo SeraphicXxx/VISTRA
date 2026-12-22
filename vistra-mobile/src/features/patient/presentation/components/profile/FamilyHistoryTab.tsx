@@ -13,7 +13,6 @@ export function FamilyHistoryTab(family: FamilyHistory) {
             value={family.family_history.join(", ")}
             full
           />
-          <InfoField label="Other Family History" value={family.family_history_others} full />
         </FieldGrid>
       </InfoCard>
     </View>

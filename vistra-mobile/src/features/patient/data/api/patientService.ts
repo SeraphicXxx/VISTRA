@@ -96,13 +96,11 @@ export type MedicalHistoryRecord = {
 
 /**
  * Row from the FAMILY_MEDICAL_HISTORY table
- * (GET /patients/record/family-history/).
+ * (GET /patients/record/family-history/). The live table stores the list
+ * of conditions in one jsonb column, conditions.
  */
 export type FamilyHistoryRecord = {
-  id?: number;
-  patient_id?: string;
-  condition?: string | null;
-  other_condition?: string | null;
+  conditions?: string[] | null;
 };
 
 /**

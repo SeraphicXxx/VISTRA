@@ -40,6 +40,5 @@ export interface MedicalHistory {
 
 export interface FamilyHistory {
   family_history: string[];
-  family_history_others: string;
 }
 

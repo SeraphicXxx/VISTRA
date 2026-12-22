@@ -62,13 +62,13 @@ export function mapMedicalHistoryRecord(
 export function mapFamilyHistoryRecord(
   record: FamilyHistoryRecord
 ): FamilyHistory {
-  const conditions = text(record.condition, "")
-    .split(",")
-    .map((condition) => condition.trim())
-    .filter(Boolean);
+  const conditions = Array.isArray(record.conditions)
+    ? record.conditions
+        .map((condition) => String(condition).trim())
+        .filter(Boolean)
+    : [];
 
   return {
     family_history: conditions,
-    family_history_others: text(record.other_condition),
   };
 }
