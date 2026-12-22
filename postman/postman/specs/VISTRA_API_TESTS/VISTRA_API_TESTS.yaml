@@ -6,14 +6,15 @@ info:
     Mirror of the two Postman collections in this repo.
 
     - `VISTRA API Tests - Admin` (43 requests, tag `Admin`)
-    - `VISTRA API Tests - Patient` (26 requests, tag `Patient`)
+    - `VISTRA API Tests - Patient` (27 requests, tag `Patient`)
 
     Environments: `VISTRA local - Admin` and `VISTRA local - Patient`
     in `postman/postman/environments/`. Both use `base_url`
     (http://localhost:8000) and `api_version` (api/v1).
 
-    Order matters across folders. Auth login sets `access_token`,
-    Patients create sets `patient_id`, and the create calls set
+    Order matters across folders.     Auth login sets `access_token`,
+    Auth refresh sets `refresh_token`, Patients create sets `patient_id`,
+    and the create calls set
     `attachment_id`, `vital_signs_id`, `appointment_id`,
     `dental_visit_id` and `medical_visit_id`. Each request's Postman
     description names the folder that must run first.
@@ -22,9 +23,14 @@ info:
     with `Cleanup - Login Staff` and `Cleanup - Delete Pre-Registered
     Patient`, which delete the patient that Pre-Register created.
 
-    Uploads need the file picked by hand: `postman/assets/sample.png`
+    Uploads use repo-relative paths: `postman/assets/sample.png`
     for attachments and profile pictures, and
-    `postman/assets/application-form.pdf` for OCR.
+    `postman/assets/application-form.pdf` for OCR. Run from the repo
+    root, or pick the files by hand in Postman. When a prerequisite is
+    missing, the tests skip with a reason instead of failing: no upload
+    file sent (422), no `attachment_id` for download/delete, `test_email`
+    empty or example.com for `Email`, or `Screening` 503 when the ML
+    service is down.
 
     Not covered here: `POST /internal/emergency/clock-out-all`,
     `GET /audit/logs/batch/{batch_id}`, `GET /ocr/{document_id}`,
@@ -79,7 +85,7 @@ paths:
               properties:
                 refresh_token: { type: string }
       responses:
-        '200': { description: New access_token }
+        '200': { description: New access_token and refresh_token (body token flow); cookie flow returns only success and sets cookies }
   /auth/logout/:
     post:
       summary: Logout
