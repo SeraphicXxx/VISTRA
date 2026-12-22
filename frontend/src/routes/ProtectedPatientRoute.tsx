@@ -40,7 +40,7 @@ function LoadingScreen() {
 export default function ProtectedPatientRoute(): React.JSX.Element {
     const { isAuthenticated } = useAuth();
 
-    const isPatient = isAuthenticated && sessionManager.isAuthenticated() && sessionManager.isPatientLike();
+    const isPatient = isAuthenticated && sessionManager.isPatientLike();
 
     const { data, isLoading } = useQuery({
         queryKey: ["patient", "registration-status"],
@@ -55,8 +55,13 @@ export default function ProtectedPatientRoute(): React.JSX.Element {
         return <Navigate to={ROUTES.patient.login} replace />;
     }
 
-    if (!sessionManager.isPatientLike()) {
+    if (sessionManager.isStaff()) {
         return <Navigate to={ROUTES.staff.dashboard.overview} replace />;
+    }
+
+    if (!sessionManager.isPatientLike()) {
+        // Session with no known role (for example, stale data): sign in again.
+        return <Navigate to={ROUTES.patient.login} replace />;
     }
 
     if (isLoading) {

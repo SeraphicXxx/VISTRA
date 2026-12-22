@@ -7,6 +7,10 @@ export interface SessionUser {
     role?: string;
 }
 
+// Canonical backend roles (backend/app/schemas/user.py).
+const STAFF_ROLE = "staff";
+const PATIENT_ROLES: readonly string[] = ["student", "faculty", "professor"];
+
 // Auth tokens live in httpOnly cookies set by the backend and are never
 // readable or writable from page JavaScript. This store keeps only the
 // non-secret user profile used for UI state and route guards.
@@ -40,19 +44,12 @@ export const sessionManager = {
     },
 
     isStaff(): boolean {
-        return this.getRole()?.toLowerCase() === "staff";
+        return this.getRole()?.toLowerCase() === STAFF_ROLE;
     },
 
     isPatientLike(): boolean {
-        if (!this.isAuthenticated()) return false;
         const role = this.getRole()?.toLowerCase();
-        if (!role) {
-            // Sessions created before role was returned: infer from ID shape.
-            // Patient IDs look like 20230518-S/F/A, staff look like UCC-xxx.
-            const userId = this.getUser()?.user_id ?? "";
-            return /^\d{8}-[SFA]$/i.test(userId.trim());
-        }
-        return role !== "staff";
+        return !!role && PATIENT_ROLES.includes(role);
     },
 
     logout(): void {

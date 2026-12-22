@@ -5,8 +5,9 @@ import { ROUTES } from "/@/config/RoutePaths";
 
 /**
  * Blocks authenticated users from visiting login pages.
- * Staff go to the staff overview, everyone else with a
- * session goes to the patient overview.
+ * Staff go to the staff overview, patients go to the patient overview.
+ * A session with no valid role stays on the login page so the user can
+ * sign in again.
  */
 export default function GuestRoute(): React.JSX.Element {
     const { isAuthenticated } = useAuth();
@@ -18,11 +19,13 @@ export default function GuestRoute(): React.JSX.Element {
             return <Outlet />;
         }
 
-        const target = sessionManager.isStaff()
-            ? ROUTES.staff.dashboard.overview
-            : ROUTES.patient.dashboard.overview;
+        if (sessionManager.isStaff()) {
+            return <Navigate to={ROUTES.staff.dashboard.overview} replace />;
+        }
 
-        return <Navigate to={target} replace />;
+        if (sessionManager.isPatientLike()) {
+            return <Navigate to={ROUTES.patient.dashboard.overview} replace />;
+        }
     }
 
     return <Outlet />;

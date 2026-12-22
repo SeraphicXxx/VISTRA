@@ -4,7 +4,7 @@ import { useAuth } from "/@/context/AuthContext";
 import { sessionManager } from "/@/utils/SessionManager";
 
 export default function ProtectedRoute(): React.JSX.Element {
-    const { isAuthenticated, isStaff } = useAuth();
+    const { isAuthenticated } = useAuth();
 
     // Cross-tab sync: if another tab logged out, this guard re-renders
     // (via AuthProvider) and kicks the user out immediately.
@@ -12,9 +12,14 @@ export default function ProtectedRoute(): React.JSX.Element {
         return <Navigate to={ROUTES.staff.login} replace />;
     }
 
-    if (!isStaff && sessionManager.getRole()) {
+    if (sessionManager.isStaff()) {
+        return <Outlet />;
+    }
+
+    if (sessionManager.isPatientLike()) {
         return <Navigate to={ROUTES.patient.dashboard.overview} replace />;
     }
 
-    return <Outlet />;
+    // Session with no known role (for example, stale data): sign in again.
+    return <Navigate to={ROUTES.staff.login} replace />;
 }

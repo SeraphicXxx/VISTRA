@@ -1,10 +1,7 @@
 import React, { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 
-import { sessionManager } from "/@/utils/SessionManager";
-import { login } from "/@/api/auth.api";
-import { LoginRequest } from "/@/api/schema/AuthSchema"
-import axios from "axios";
+import { LoginRequest } from "/@/api/schema/AuthSchema";
+import { useAuthLogin } from "/@/hooks/UseAuthLogin";
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
 /* -------------------------------------------------------------------------- */
@@ -19,33 +16,11 @@ interface LoginValidationErrors {
 /* -------------------------------------------------------------------------- */
 
 export function useLogin() {
-    const mutation = useMutation({
-        mutationFn: async (credentials: LoginRequest) => {
-            const {data} = await login({
-                identifier: credentials.identifier ?? credentials.email,
-                password: credentials.password,
-                on_duty: credentials.on_duty ?? false,
-            });
-
-            return data;
-        },
-
-        onSuccess: (data) => {
-            sessionManager.setLogin(data.user);
-        },
-    });
-
-    const errorMessage =
-        axios.isAxiosError(mutation.error)
-            ? mutation.error.response?.data?.detail ?? mutation.error.message
-            : mutation.error?.message ?? null;
-
-    return {
-        login: mutation.mutateAsync,
-        isLoading: mutation.isPending,
-        isError: mutation.isError,
-        error: errorMessage,
-    };
+    return useAuthLogin((credentials) => ({
+        identifier: credentials.identifier ?? credentials.email,
+        password: credentials.password,
+        on_duty: credentials.on_duty ?? false,
+    }));
 }
 
 /* -------------------------------------------------------------------------- */

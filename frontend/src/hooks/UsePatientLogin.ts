@@ -1,10 +1,7 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import axios from "axios";
 
-import { sessionManager } from "/@/utils/SessionManager";
-import { login } from "/@/api/auth.api";
 import type { LoginRequest } from "/@/api/schema/AuthSchema";
+import { useAuthLogin } from "/@/hooks/UseAuthLogin";
 
 export const PATIENT_ID_PATTERN = /^\d{8}-[SFA]$/i;
 
@@ -14,27 +11,7 @@ export interface PatientLoginFormState {
 }
 
 export function usePatientLogin() {
-    const mutation = useMutation({
-        mutationFn: async (request: LoginRequest) => {
-            const {data} = await login(request);
-
-            return data;
-        },
-        onSuccess: (data) => {
-            sessionManager.setLogin(data.user);
-        },
-    });
-
-    const errorMessage = axios.isAxiosError(mutation.error)
-        ? mutation.error.response?.data?.detail ?? mutation.error.message
-        : mutation.error?.message ?? null;
-
-    return {
-        login: mutation.mutateAsync,
-        isLoading: mutation.isPending,
-        isError: mutation.isError,
-        error: errorMessage,
-    };
+    return useAuthLogin();
 }
 
 export function usePatientLoginForm() {
