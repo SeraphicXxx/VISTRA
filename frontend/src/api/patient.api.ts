@@ -1,6 +1,6 @@
 import {API_ENDPOINTS, getApiUrl} from "/@/config/ApiConfig";
 import {ApiResponse, ApiMessageResponse, PaginatedData} from "/@/api/schema/ApiResponseSchema"
-import {CreatePatientSchema, PatientProfile, PatientInfo, PatientRecord, PatientRegistration, RegistrationStatus, UpdatePatientProfile} from "/@/api/schema/PatientSchema";
+import {CreatePatientSchema, PatientProfile, PatientInfo, PatientRecord, PatientRegistration, RegistrationStatus, UpdatePatientProfile, MedicalHistory, FamilyHistory} from "/@/api/schema/PatientSchema";
 import {PatientFilters, MedicalVisitFilters, DentalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
 import {PatientMedicalTabVisit} from "/@/api/schema/PatientMedicalTabSchema";
 import {PatientDentalTabVisit} from "/@/api/schema/PatientDentalTabSchema";
@@ -192,7 +192,7 @@ export function getPatientDentalRecord(
 export function getPatientMedicalHistory(
     signal?: AbortSignal
 ) {
-    return getResource<ApiResponse<Record<string, unknown>>>(
+    return getResource<ApiResponse<MedicalHistory>>(
         API_ENDPOINTS.patient.get_patient_medical_history,
         signal,
     );
@@ -210,7 +210,7 @@ export function getMyProfile(
 export function getPatientFamilyHistory(
     signal?: AbortSignal
 ) {
-    return getResource<ApiResponse<Record<string, unknown>>>(
+    return getResource<ApiResponse<FamilyHistory>>(
         API_ENDPOINTS.patient.get_patient_family_history,
         signal,
     );

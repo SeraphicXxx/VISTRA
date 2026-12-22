@@ -1,3 +1,7 @@
+import type { MedicalHistory, FamilyHistory } from "/@/api/schema/PatientSchema";
+
+export type { MedicalHistory, FamilyHistory };
+
 export type PatientClassification = "student" | "faculty" | "staff" | "university_staff";
 
 export type PatientProfileSection =
@@ -28,25 +32,8 @@ export interface PersonalInfo {
   emergency_phone?: string;
 }
 
-// ── Medical History (matches MEDICAL_HISTORY table) ──
-export interface MedicalHistory {
-  hospitalization_operation: string | null;
-  hospitalization_year: string | null;
-  diagnosis: string | null;
-  allergy_medicine: string | null;
-  allergy_food: string | null;
-  smoking: boolean | null;
-  vaping: boolean | null;
-  alcohol_intake: boolean | null;
-  last_menstrual_period: string | null;
-  family_planning_method: string | null;
-}
-
-// ── Family History (matches FAMILY_HISTORY table) ──
-export interface FamilyHistory {
-  condition: string | null;
-  other_condition: string | null;
-}
+// Medical and family history row types live in the API schema so the API
+// layer and these view types share one definition (imported above).
 
 // ── Vital Signs (matches VITAL_SIGNS table) ──
 export interface VitalSigns {
@@ -109,8 +96,7 @@ export const sampleMedical: MedicalHistory = {
 };
 
 export const sampleFamily: FamilyHistory = {
-  condition: "Hypertension, Asthma",
-  other_condition: "None",
+  conditions: ["Hypertension", "Asthma"],
 };
 
 export const sampleVitals: VitalSigns = {

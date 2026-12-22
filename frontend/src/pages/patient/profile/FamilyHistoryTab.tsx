@@ -2,15 +2,15 @@ import type { FamilyHistory } from "./patient.sample";
 import { FieldGrid, InfoCard, InfoField } from "/@/components/ProfileShared";
 
 export default function FamilyHistoryTab({
-  condition,
-  other_condition,
+  conditions,
   onEdit,
 }: FamilyHistory & { onEdit?: () => void }) {
+  const value = conditions?.length ? conditions.join(", ") : null;
+
   return (
     <InfoCard title="Family History" onEdit={onEdit}>
       <FieldGrid>
-        <InfoField label="Family History / Condition" value={condition} />
-        <InfoField label="Other Condition" value={other_condition} />
+        <InfoField label="Family History / Condition" value={value} />
       </FieldGrid>
     </InfoCard>
   );

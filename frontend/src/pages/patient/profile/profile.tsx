@@ -109,21 +109,7 @@ export default function PatientProfile({
       });
 
   // Map API medical history to MedicalHistory
-  const mh = medicalHistoryData as any;
-  const medical: MedicalHistory = medicalHistoryData
-    ? {
-        hospitalization_operation: mh?.hospitalization_operation ?? null,
-        hospitalization_year: mh?.hospitalization_year ?? null,
-        diagnosis: mh?.diagnosis ?? null,
-        allergy_medicine: mh?.allergy_medicine ?? null,
-        allergy_food: mh?.allergy_food ?? null,
-        smoking: mh?.smoking ?? null,
-        vaping: mh?.vaping ?? null,
-        alcohol_intake: mh?.alcohol_intake ?? null,
-        last_menstrual_period: mh?.last_menstrual_period ?? null,
-        family_planning_method: mh?.family_planning_method ?? null,
-      }
-    : (patientProp?.medical ?? {
+  const medical: MedicalHistory = medicalHistoryData ?? patientProp?.medical ?? {
         hospitalization_operation: null,
         hospitalization_year: null,
         diagnosis: null,
@@ -134,19 +120,10 @@ export default function PatientProfile({
         alcohol_intake: null,
         last_menstrual_period: null,
         family_planning_method: null,
-      });
+      };
 
   // Map API family history to FamilyHistory
-  const fh = familyHistoryData as any;
-  const family: FamilyHistory = familyHistoryData
-    ? {
-        condition: fh?.condition ?? null,
-        other_condition: fh?.other_condition ?? null,
-      }
-    : (patientProp?.family ?? {
-        condition: null,
-        other_condition: null,
-      });
+  const family: FamilyHistory = familyHistoryData ?? patientProp?.family ?? { conditions: null };
 
   // Map API vitals to VitalSigns
   const vitals: VitalSigns = vitalsData
