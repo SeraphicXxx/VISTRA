@@ -147,201 +147,25 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-M6: OverviewQuery combines three independent API calls
+### FINDING-M6: OverviewQuery combines three independent API calls — FIXED
 
 **Finding ID:** FINDING-25  
 **Title:** `useOverviewData` combines appointments + medical + dental in one query  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Performance  
-**Affected Files:** `../../frontend/src/hooks/query/OverviewQuery.ts`  
-**Observed Implementation:** `useOverviewData` uses `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single `useQuery`.  
-**Problem:** All three endpoints must succeed for the query to resolve. Partial data cannot be displayed if one endpoint is slow or fails.  
-**Potential Impact:** Poor UX — overview page shows loading state even when two of three data sources are ready.  
-**Evidence:** `OverviewQuery.ts` lines 18-22.  
+**Affected Files:** `../../frontend/src/hooks/query/OverviewQuery.ts`, `../../frontend/src/pages/admin/overview/Overview.tsx`  
+**Observed Implementation:** `useOverviewData` used `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single `useQuery`.  
+**Problem:** All three endpoints had to succeed for the query to resolve. Partial data could not be displayed if one endpoint was slow or failed.  
+**Potential Impact:** Poor UX — the overview page showed a loading or error state even when two of three data sources were ready.  
+**Evidence:** `OverviewQuery.ts` lines 18-22 at audit time.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** MEDIUM (three separate `useQuery` calls)
+**Estimated Complexity:** MEDIUM (three separate `useQuery` calls)  
+**Resolution (2026-12-09):** `useOverviewData` was replaced by three independent hooks in `OverviewQuery.ts`: `useOverviewAppointments`, `useOverviewMedical` and `useOverviewDental`. `Overview.tsx` now gives each panel its own loading, error and retry state. `AppointmentsPanel` uses only the appointments query, so a failed medical or dental call no longer blanks it. `ConsultationPanel` merges whichever of medical or dental loaded; it shows the error panel only when both fail, and otherwise shows the loaded records with a "Some records could not load." line and Retry.  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser.
 
 ---
 
-### FINDING-M7: No React.memo / useMemo / useCallback optimization
-
-**Finding ID:** FINDING-24  
-**Title:** No render optimization in components  
-**Severity:** MEDIUM  
-**Category:** Performance  
-**Affected Files:** `../../frontend/src/components` (general)  
-**Observed Implementation:** No instances of `React.memo`, `useMemo`, or `useCallback` found in reviewed component files.  
-**Problem:** Components may re-render unnecessarily when parent state changes that don't affect them.  
-**Potential Impact:** Performance degradation as component tree grows. Large lists (appointments, patients) may become slow.  
-**Evidence:** Scanned `components/` directory — no memoization found.  
-**Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW (add memoization where profiling shows benefit)
-
----
-
-## LOW Findings
-
-### FINDING-L1: Hardcoded API path in attachments download
-
-**Finding ID:** FINDING-11  
-**Title:** Download endpoint path not in API_ENDPOINTS config  
-**Severity:** LOW  
-**Category:** API integration  
-**Affected Files:** `../../frontend/src/api/attachments.api.ts`  
-**Observed Implementation:** `getAttachmentDownloadUrl` and `downloadAttachment` use hardcoded `/api/v1/attachments/patient/download/${attachmentId}` instead of `API_ENDPOINTS`.  
-**Problem:** If API version prefix changes, download functions break. Inconsistent URL construction.  
-**Potential Impact:** Breakage during API versioning changes.  
-**Evidence:** `attachments.api.ts` lines 84-93.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L2: `any` type in TableContext
-
-**Finding ID:** FINDING-22  
-**Title:** `TableContext` created with `any` generic  
-**Severity:** LOW  
-**Category:** Type safety  
-**Affected Files:** `../../frontend/src/context/TableContext.tsx`  
-**Observed Implementation:** Line 38: `createContext<TableContextValue<any> | undefined>`.  
-**Problem:** `any` bypasses TypeScript checking for table context values.  
-**Potential Impact:** Type-related bugs in table filtering/pagination not caught at compile time.  
-**Evidence:** `TableContext.tsx` line 38.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L3: Unused environment variable
-
-**Finding ID:** FINDING-30  
-**Title:** `VITE_USE_DUMMY_MEDICAL` is unused  
-**Severity:** LOW  
-**Category:** Maintainability  
-**Affected Files:** `../../frontend/.env`  
-**Observed Implementation:** `.env` line 3 contains `VITE_USE_DUMMY_MEDICAL=false` but the variable is not referenced anywhere in `src/`.  
-**Problem:** Dead configuration creates confusion about feature support.  
-**Potential Impact:** Developer confusion. No functional impact.  
-**Evidence:** `.env` line 3; no references to `VITE_USE_DUMMY_MEDICAL` in source.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L4: downloadAttachment swallows errors silently
-
-**Finding ID:** FINDING-28  
-**Title:** `downloadAttachment` catch block does nothing  
-**Severity:** LOW  
-**Category:** Error handling  
-**Affected Files:** `../../frontend/src/api/attachments.api.ts`  
-**Observed Implementation:** Lines 103-105: `catch (error) { // error reported by caller }` — error is neither rethrown nor reported.  
-**Problem:** Download failures are silently ignored. User gets no feedback.  
-**Potential Impact:** Users may think download succeeded when it failed.  
-**Evidence:** `attachments.api.ts` lines 103-105.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L5: Single app-level ErrorBoundary only
-
-**Finding ID:** FINDING-27  
-**Title:** No route-level error boundaries  
-**Severity:** LOW  
-**Category:** Error handling  
-**Affected Files:** `../../frontend/src/App.tsx`  
-**Observed Implementation:** `App.tsx` wraps `AppRoutes` in a single `ErrorBoundary`. No route-level or component-level boundaries.  
-**Problem:** A single component error can crash the entire app UI, losing all state.  
-**Potential Impact:** Poor fault isolation.  
-**Evidence:** `App.tsx` lines 1-10.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L6: Fragmented route definitions across three files
-
-**Finding ID:** FINDING-19  
-**Title:** Route paths split across RoutePaths.ts, Routes.js, PatientRoutes.ts  
-**Severity:** LOW  
-**Category:** Routing  
-**Affected Files:** `../../frontend/src/config/RoutePaths.ts`, `../../frontend/src/config/Routes.js`, `../../frontend/src/config/PatientRoutes.ts`, `../../frontend/src/routes/AppRoutes.tsx`  
-**Observed Implementation:** Route paths in `RoutePaths.ts`, navigation labels/icons in `Routes.js`/`PatientRoutes.ts`. `AppRoutes.tsx` line 93 uses hardcoded `"/staff/dashboard/account-requests"` instead of `ROUTES.staff.dashboard.registrations`.  
-**Problem:** Fragmentation increases risk of inconsistency when paths change.  
-**Potential Impact:** Broken routes if one file is updated but others are not.  
-**Evidence:** `AppRoutes.tsx` line 93 hardcoded string vs `RoutePaths.ts` line 15 constant.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L7: Login forms don't follow react-hook-form + zod convention
-
-**Finding ID:** FINDING-21  
-**Title:** Login forms use manual useState validation  
-**Severity:** LOW  
-**Category:** Forms  
-**Affected Files:** `../../frontend/src/hooks/UseLogin.ts`, `../../frontend/src/hooks/UsePatientLogin.ts`  
-**Observed Implementation:** `useLoginForm()` and `usePatientLoginForm()` use manual `useState` + `validate()` instead of `react-hook-form` + `zod`.  
-**Problem:** Inconsistent with stated codebase convention. Manual validation is more error-prone.  
-**Potential Impact:** Inconsistent form handling between login and other forms.  
-**Evidence:** `UseLogin.ts` lines 59-109; `UsePatientLogin.ts` lines 44-64.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** MEDIUM
-
----
-
-### FINDING-L8: TableContext is a monolithic 330-line context
-
-**Finding ID:** FINDING-05  
-**Title:** TableContext combines search, filter, pagination, execution  
-**Severity:** LOW  
-**Category:** Component architecture  
-**Affected Files:** `../../frontend/src/context/TableContext.tsx`  
-**Observed Implementation:** 330-line file managing multiple table concerns. Uses `any` generic (see FINDING-L2).  
-**Problem:** Large context combining multiple concerns. Hard to extend with sorting, column visibility, export.  
-**Potential Impact:** Difficult to extend or maintain as table requirements grow.  
-**Evidence:** `TableContext.tsx` — 330 lines, `any` generic.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** MEDIUM
-
----
-
-### FINDING-L9: No proactive token refresh before expiry
-
-**Finding ID:** FINDING-18  
-**Title:** Token refresh only happens reactively on 401  
-**Severity:** LOW  
-**Category:** Authentication  
-**Affected Files:** `../../frontend/src/api/axios_client.ts`  
-**Observed Implementation:** Token refresh only triggered when a `401` response is received. No proactive check of token expiration.  
-**Problem:** First request after token expiry always fails with 401, then retries after refresh, adding latency.  
-**Potential Impact:** Minor UX degradation (one failed request before refresh).  
-**Evidence:** `axios_client.ts` lines 85-106.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** MEDIUM (requires backend to return token expiry)
-
----
-
-### FINDING-L10: visitQuery.ts factory uses `unknown` for response
-
-**Finding ID:** FINDING-07  
-**Title:** `ClientResult.response` typed as `unknown`  
-**Severity:** LOW  
-**Category:** Hooks  
-**Affected Files:** `../../frontend/src/hooks/query/visitQuery.ts`  
-**Observed Implementation:** Line 6: `response: unknown;` in `ClientResult<T>` interface.  
-**Problem:** Raw Axios response is untyped at the factory boundary.  
-**Potential Impact:** Type errors may slip through with new API endpoints.  
-**Evidence:** `visitQuery.ts` line 6.  
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
-
----
-
-### FINDING-L11: No shared type generation between frontend and backend
+### FINDING-M7: No shared type generation between frontend and backend
 
 **Finding ID:** FINDING-23  
 **Title:** Manual type synchronization between frontend and backend schemas  
@@ -357,7 +181,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-L12: Feature separation partial — flat components bucket
+### FINDING-M8: Feature separation partial — flat components bucket
 
 **Finding ID:** FINDING-03  
 **Title:** Components directory has 40+ flat files alongside subdirectories  
@@ -373,15 +197,253 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
+### FINDING-M9: Hardcoded API path in attachments download
+
+**Finding ID:** FINDING-11  
+**Title:** Download endpoint path not in API_ENDPOINTS config  
+**Severity:** MEDIUM  
+**Category:** API integration  
+**Affected Files:** `../../frontend/src/api/attachments.api.ts`  
+**Observed Implementation:** `getAttachmentDownloadUrl` and `downloadAttachment` use hardcoded `/api/v1/attachments/patient/download/${attachmentId}` instead of `API_ENDPOINTS`.  
+**Problem:** If API version prefix changes, download functions break. Inconsistent URL construction.  
+**Potential Impact:** Breakage during API versioning changes.  
+**Evidence:** `attachments.api.ts` lines 84-93.  
+**Implementation Priority:** MEDIUM  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-M10: `any` type in TableContext
+
+**Finding ID:** FINDING-22  
+**Title:** `TableContext` created with `any` generic  
+**Severity:** MEDIUM  
+**Category:** Type safety  
+**Affected Files:** `../../frontend/src/context/TableContext.tsx`  
+**Observed Implementation:** Line 38: `createContext<TableContextValue<any> | undefined>`.  
+**Problem:** `any` bypasses TypeScript checking for table context values.  
+**Potential Impact:** Type-related bugs in table filtering/pagination not caught at compile time.  
+**Evidence:** `TableContext.tsx` line 38.  
+**Implementation Priority:** MEDIUM  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-M11: TableContext is a monolithic 330-line context
+
+**Finding ID:** FINDING-05  
+**Title:** TableContext combines search, filter, pagination, execution  
+**Severity:** MEDIUM  
+**Category:** Component architecture  
+**Affected Files:** `../../frontend/src/context/TableContext.tsx`  
+**Observed Implementation:** 330-line file managing multiple table concerns. Uses `any` generic (see FINDING-M10).  
+**Problem:** Large context combining multiple concerns. Hard to extend with sorting, column visibility, export.  
+**Potential Impact:** Difficult to extend or maintain as table requirements grow.  
+**Evidence:** `TableContext.tsx` — 330 lines, `any` generic.  
+**Implementation Priority:** MEDIUM  
+**Estimated Complexity:** MEDIUM
+
+---
+
+### FINDING-M12: Components and hooks calling several APIs in one query — FIXED
+
+**Finding ID:** FINDING-04  
+**Title:** Some components handle API requests directly instead of through hooks  
+**Severity:** MEDIUM — **Status: FIXED**  
+**Category:** Component architecture  
+**Affected Files:** `../../frontend/src/pages/admin/patients/patientsTab.tsx`, `../../frontend/src/hooks/query/OverviewQuery.ts`  
+**Observed Implementation:** The finding's only described case was `OverviewQuery.ts`, which called `getAllAppointments`, `getMedicalVisit` and `getDentalVisit` in one `Promise.all` inside a single `useQuery`. The other listed file, `patientsTab.tsx`, was not described in `03`.  
+**Problem:** One slow or failed endpoint blocked the other overview data.  
+**Potential Impact:** The overview page showed a loading or error state even when part of the data was ready.  
+**Evidence:** `OverviewQuery.ts` lines 13-43 at audit time: `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in one query.  
+**Resolution (2026-12-09):** `useOverviewData` was split into three queries — `useOverviewAppointments`, `useOverviewMedical` and `useOverviewDental` (see M6). Each panel now loads and retries on its own. The `frontend` build passes. `patientsTab.tsx` was not reviewed again.  
+**Implementation Priority:** MEDIUM  
+**Estimated Complexity:** MEDIUM
+
+---
+
+### FINDING-M13: ProtectedPatientRoute checks registration status during render
+
+**Finding ID:** FINDING-16  
+**Title:** Registration status is fetched through an API call in the route guard  
+**Severity:** MEDIUM  
+**Category:** Authentication  
+**Affected Files:** `../../frontend/src/routes/ProtectedPatientRoute.tsx`  
+**Observed Implementation:** `ProtectedPatientRoute` calls `apiClient(API_ENDPOINTS.patient.registration_status)` through React Query to check whether the patient's registration is approved. If not, it redirects to `/patient/pending`.  
+**Problem:** The check runs on the client during route rendering. The backend also enforces it, so this is a usability control, not a security boundary.  
+**Potential Impact:** The patient sees a loading screen before the redirect if the API is slow.  
+**Evidence:** `ProtectedPatientRoute.tsx` lines 14-41.  
+**Implementation Priority:** MEDIUM  
+**Estimated Complexity:** MEDIUM
+
+---
+
+### Withdrawn: FINDING-24 — no React.memo / useMemo / useCallback optimization
+
+**Finding ID:** FINDING-24  
+**Status:** WITHDRAWN — the original observation is not correct.  
+**Reason:** The finding said no `React.memo`, `useMemo`, or `useCallback` exist in the components. A search of `frontend/src` finds them in **19 files**. Memoization is used where the code needs it.  
+**What remains:** Add memoization only where profiling shows a real render cost. This is not a risk item, so it is removed from the counts.  
+**Note:** `03-DETAILED-FINDINGS.md` now marks FINDING-24 as WITHDRAWN too.
+
+---
+
+## LOW Findings
+
+### FINDING-L1: Unused environment variable
+
+**Finding ID:** FINDING-30  
+**Title:** `VITE_USE_DUMMY_MEDICAL` is unused  
+**Severity:** LOW  
+**Category:** Maintainability  
+**Affected Files:** `../../frontend/.env`  
+**Observed Implementation:** `.env` line 3 contains `VITE_USE_DUMMY_MEDICAL=false` but the variable is not referenced anywhere in `src/`.  
+**Problem:** Dead configuration creates confusion about feature support.  
+**Potential Impact:** Developer confusion. No functional impact.  
+**Evidence:** `.env` line 3; no references to `VITE_USE_DUMMY_MEDICAL` in source.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-L2: downloadAttachment swallows errors silently
+
+**Finding ID:** FINDING-28  
+**Title:** `downloadAttachment` catch block does nothing  
+**Severity:** LOW  
+**Category:** Error handling  
+**Affected Files:** `../../frontend/src/api/attachments.api.ts`  
+**Observed Implementation:** Lines 103-105: `catch (error) { // error reported by caller }` — error is neither rethrown nor reported.  
+**Problem:** Download failures are silently ignored. User gets no feedback.  
+**Potential Impact:** Users may think download succeeded when it failed.  
+**Evidence:** `attachments.api.ts` lines 103-105.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-L3: Single app-level ErrorBoundary only
+
+**Finding ID:** FINDING-27  
+**Title:** No route-level error boundaries  
+**Severity:** LOW  
+**Category:** Error handling  
+**Affected Files:** `../../frontend/src/App.tsx`  
+**Observed Implementation:** `App.tsx` wraps `AppRoutes` in a single `ErrorBoundary`. No route-level or component-level boundaries.  
+**Problem:** A single component error can crash the entire app UI, losing all state.  
+**Potential Impact:** Poor fault isolation.  
+**Evidence:** `App.tsx` lines 1-10.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-L4: Fragmented route definitions across three files
+
+**Finding ID:** FINDING-19  
+**Title:** Route paths split across RoutePaths.ts, Routes.js, PatientRoutes.ts  
+**Severity:** LOW  
+**Category:** Routing  
+**Affected Files:** `../../frontend/src/config/RoutePaths.ts`, `../../frontend/src/config/Routes.js`, `../../frontend/src/config/PatientRoutes.ts`, `../../frontend/src/routes/AppRoutes.tsx`  
+**Observed Implementation:** Route paths in `RoutePaths.ts`, navigation labels/icons in `Routes.js`/`PatientRoutes.ts`. `AppRoutes.tsx` line 93 uses hardcoded `"/staff/dashboard/account-requests"` instead of `ROUTES.staff.dashboard.registrations`.  
+**Problem:** Fragmentation increases risk of inconsistency when paths change.  
+**Potential Impact:** Broken routes if one file is updated but others are not.  
+**Evidence:** `AppRoutes.tsx` line 93 hardcoded string vs `RoutePaths.ts` line 15 constant.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-L5: Login forms don't follow react-hook-form + zod convention
+
+**Finding ID:** FINDING-21  
+**Title:** Login forms use manual useState validation  
+**Severity:** LOW  
+**Category:** Forms  
+**Affected Files:** `../../frontend/src/hooks/UseLogin.ts`, `../../frontend/src/hooks/UsePatientLogin.ts`  
+**Observed Implementation:** `useLoginForm()` and `usePatientLoginForm()` use manual `useState` + `validate()` instead of `react-hook-form` + `zod`.  
+**Problem:** Inconsistent with stated codebase convention. Manual validation is more error-prone.  
+**Potential Impact:** Inconsistent form handling between login and other forms.  
+**Evidence:** `UseLogin.ts` lines 59-109; `UsePatientLogin.ts` lines 44-64.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** MEDIUM
+
+---
+
+### FINDING-L6: No proactive token refresh before expiry
+
+**Finding ID:** FINDING-18  
+**Title:** Token refresh only happens reactively on 401  
+**Severity:** LOW  
+**Category:** Authentication  
+**Affected Files:** `../../frontend/src/api/axios_client.ts`  
+**Observed Implementation:** Token refresh only triggered when a `401` response is received. No proactive check of token expiration.  
+**Problem:** First request after token expiry always fails with 401, then retries after refresh, adding latency.  
+**Potential Impact:** Minor UX degradation (one failed request before refresh).  
+**Evidence:** `axios_client.ts` lines 85-106.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** MEDIUM (requires backend to return token expiry)
+
+---
+
+### FINDING-L7: visitQuery.ts factory uses `unknown` for response
+
+**Finding ID:** FINDING-07  
+**Title:** `ClientResult.response` typed as `unknown`  
+**Severity:** LOW  
+**Category:** Hooks  
+**Affected Files:** `../../frontend/src/hooks/query/visitQuery.ts`  
+**Observed Implementation:** Line 6: `response: unknown;` in `ClientResult<T>` interface.  
+**Problem:** Raw Axios response is untyped at the factory boundary.  
+**Potential Impact:** Type errors may slip through with new API endpoints.  
+**Evidence:** `visitQuery.ts` line 6.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
+### FINDING-L8: PaginatedContext creates 6 nearly identical contexts via factory
+
+**Finding ID:** FINDING-13  
+**Title:** `PaginatedContext` factory creates six separate providers  
+**Severity:** LOW  
+**Category:** State management  
+**Affected Files:** `../../frontend/src/context/PaginatedContext.ts`  
+**Observed Implementation:** `createPaginatedContext<T>()` creates 6 typed contexts: Patient, Appointment, Dental, Medical, PatientMedicalTab and PatientDentalTab providers.  
+**Problem:** Six separate context values must each be wrapped by their consumers.  
+**Potential Impact:** Provider nesting grows when several paginated contexts are needed on one page.  
+**Evidence:** `PaginatedContext.ts` lines 9-37 — 6 separate provider exports.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** MEDIUM
+
+---
+
+### FINDING-L9: Auth context read the token from localStorage on every render
+
+**Finding ID:** FINDING-15  
+**Title:** `AuthContext` derived auth state from `localStorage`  
+**Severity:** LOW  
+**Category:** Authentication  
+**Affected Files:** `../../frontend/src/context/AuthContext.tsx`  
+**Observed Implementation (before FINDING-14 fix):** `isAuthenticated` was `!!user || sessionManager.isAuthenticated()`, which read `localStorage.getItem('access_token')` on every render.  
+**Update after FINDING-14 fix:** `access_token` is no longer stored in `localStorage`. `AuthContext` now uses `isAuthenticated: !!user` and derives `isStaff` from `user.role`. The only remaining `localStorage` reads are for the non-secret `user` profile.  
+**Problem:** Reading storage during render is wasted work, and auth state derived from storage is not a single source of truth.  
+**Potential Impact:** Small. Reads are synchronous and local.  
+**Evidence:** `AuthContext.tsx` line 41 at audit time.  
+**Implementation Priority:** LOW  
+**Estimated Complexity:** LOW
+
+---
+
 ## Severity Distribution
 
 | Severity | Count | Finding IDs |
 |----------|-------|-------------|
 | CRITICAL | 0 | — |
 | HIGH | 2 (1 fixed) | H1 (testing), H2 (localStorage tokens — FIXED: httpOnly cookies) |
-| MEDIUM | 11 (3 fixed) | M1-M11 (M1, M4, M5 fixed) |
-| LOW | 10 | L1-L10 |
-| **Total** | **23** | |
+| MEDIUM | 13 (5 fixed) | M1–M13 (M1, M4, M5, M6, M12 fixed) |
+| LOW | 9 | L1–L9 |
+| **Total** | **24** | FINDING-24 is withdrawn and not counted |
 
 ---
 
@@ -389,6 +451,8 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 1. **No automated testing** (HIGH) — every change is unvalidated
 2. **localStorage token storage** (HIGH, **FIXED**) — was XSS account compromise risk; resolved by moving tokens to httpOnly cookies set by the backend
-3. **Manual frontend-backend type sync** (MEDIUM) — runtime type mismatches likely over time
-4. **No render optimization** (MEDIUM) — performance risk as app grows
+3. **Manual frontend-backend type sync** (MEDIUM, M7) — runtime type mismatches likely over time
+4. **Overview page fails as one unit** (MEDIUM, M6, **FIXED**) — was one failed call turning both overview panels into an error state; resolved by splitting the query into three separate calls (appointments, medical, dental), so each panel loads and retries on its own
 5. **Duplicate login logic** (MEDIUM, **FIXED**) — was inconsistency risk between portals; resolved with the shared `useAuthLogin` hook
+
+*(FINDING-24, no render optimization, was removed from this list as withdrawn.)*

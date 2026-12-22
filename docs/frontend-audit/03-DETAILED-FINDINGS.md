@@ -72,21 +72,23 @@ This document presents the detailed code audit findings, organized by the audit 
 
 ## 4.2 Component Architecture
 
-### FINDING-04: Some components handle API requests directly instead of through hooks
+### FINDING-04: Some components handle API requests directly instead of through hooks — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Component architecture  
 **Affected Files:** `../../frontend/src/pages/admin/patients/patientsTab.tsx`, `../../frontend/src/hooks/query/OverviewQuery.ts`
 
-**Observed Implementation:** `OverviewQuery.ts` directly calls three separate APIs (`getAllAppointments`, `getMedicalVisit`, `getDentalVisit`) in a single `useQuery` and combines results. While this is a hook, not a component, it demonstrates the pattern of combining multiple API calls in a single hook rather than using separate queries with proper dependency management.
+**Observed Implementation:** The only case this finding describes is `OverviewQuery.ts`. It called three APIs (`getAllAppointments`, `getMedicalVisit`, `getDentalVisit`) in a single `useQuery` and combined the results. The other listed file, `patientsTab.tsx`, was not described here.
 
-**Problem:** Combining multiple independent API calls into a single query means all three fail or succeed together. Partial failures are not handled gracefully.
+**Problem:** Combining multiple independent API calls into a single query meant all three failed or succeeded together. Partial failures were not handled.
 
-**Potential Consequence:** If the medical endpoint is slow, the entire overview query shows loading state even if appointments and dental data could have been displayed.
+**Potential Consequence:** If the medical endpoint was slow or failed, the whole overview query showed a loading or error state even when appointments and dental data could have been shown.
 
-**Evidence:** `../../frontend/src/hooks/query/OverviewQuery.ts` lines 13-43 — `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single queryFn.
+**Evidence:** `../../frontend/src/hooks/query/OverviewQuery.ts` lines 13-43 at audit time — `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single queryFn.
 
-**Recommended Improvement:** Use separate React Query queries for each domain and combine results in the component, or use `useQuery` with `select` to merge already-cached data.
+**Recommended Improvement:** Use separate React Query queries for each domain and combine results in the component.
+
+**Resolution (2026-12-09):** `useOverviewData` was split into three queries — `useOverviewAppointments`, `useOverviewMedical` and `useOverviewDental` (see FINDING-25). Each panel now loads and retries on its own. `frontend` build passes. `patientsTab.tsx` was not reviewed again. Matches FINDING-M12 in `04-RISK-ASSESSMENT.md`.
 
 **Implementation Priority:** MEDIUM  
 **Estimated Complexity:** MEDIUM
@@ -535,42 +537,36 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ## 4.10 Performance and Rendering
 
-### FINDING-24: No React.memo, useMemo, or useCallback optimization observed in reviewed components
+### FINDING-24: No React.memo, useMemo, or useCallback optimization observed in reviewed components — WITHDRAWN
 
-**Severity:** LOW  
+**Severity:** WITHDRAWN (not a risk item)  
 **Category:** Performance  
 **Affected Files:** `../../frontend/src/components` (general)
 
-**Observed Implementation:** No instances of `React.memo`, `useMemo`, or `useCallback` were found in the reviewed component files. Components re-render on every parent state change.
+**Status: WITHDRAWN (2026-12-09).** The original observation is not correct. A search of `frontend/src` finds `React.memo`, `useMemo`, or `useCallback` in **19 files**. Memoization is used where the code needs it.
 
-**Problem:** Without memoization, components may re-render unnecessarily when parent state changes that don't affect them.
-
-**Potential Consequence:** Performance degradation as the component tree grows. Large lists (appointments, patients) may become slow.
-
-**Evidence:** Scanned `components/` directory — no `React.memo` or `useMemo` usage found in reviewed files.
-
-**Recommended Improvement:** Add `React.memo` to pure presentational components. Add `useMemo`/`useCallback` where expensive computations or stable function references are needed. Measure before optimizing.
-
-**Implementation Priority:** LOW  
-**Estimated Complexity:** LOW
+**What remains:** Add memoization only where profiling shows a real render cost. This is not a risk item, so it is not counted in the severity totals in `04-RISK-ASSESSMENT.md`.
 
 ---
 
-### FINDING-25: OverviewQuery combines three independent API calls in one query
+### FINDING-25: OverviewQuery combines three independent API calls in one query — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Performance  
-**Affected Files:** `../../frontend/src/hooks/query/OverviewQuery.ts`
+**Affected Files:** `../../frontend/src/hooks/query/OverviewQuery.ts`, `../../frontend/src/pages/admin/overview/Overview.tsx`
 
-**Observed Implementation:** `useOverviewData` uses `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single `useQuery`.
+**Observed Implementation:** `useOverviewData` used `Promise.all([getAllAppointments, getMedicalVisit, getDentalVisit])` in a single `useQuery`.
 
-**Problem:** All three endpoints must succeed for the query to succeed. If one is slow, all three show loading state. Partial data cannot be displayed.
+**Problem:** All three endpoints had to succeed for the query to succeed. If one was slow, all three showed loading state. Partial data could not be displayed.
 
-**Potential Consequence:** Poor user experience — overview page shows loading even when two of three data sources are ready.
+**Potential Consequence:** Poor user experience — the overview page showed loading even when two of three data sources were ready.
 
-**Evidence:** `OverviewQuery.ts` lines 18-22.
+**Evidence:** `OverviewQuery.ts` lines 18-22 at audit time.
 
 **Recommended Improvement:** Use three separate `useQuery` calls and combine results in the component, showing partial data as it arrives.
+
+**Resolution (2026-12-09):** `useOverviewData` was replaced by three independent hooks in `OverviewQuery.ts` — `useOverviewAppointments`, `useOverviewMedical` and `useOverviewDental`. `Overview.tsx` gives each panel its own loading, error and retry state. The Appointments panel uses only the appointments query, so a failed medical or dental call no longer blanks it. The consultations panel merges whichever of medical or dental loaded. It shows the error panel only when both fail; otherwise it shows the loaded records with a "Some records could not load." line and Retry.  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser. Matches FINDING-M6 in `04-RISK-ASSESSMENT.md`.
 
 **Implementation Priority:** MEDIUM  
 **Estimated Complexity:** MEDIUM
@@ -687,7 +683,7 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 | Category | Score | Evidence |
 |----------|-------|----------|
 | Project organization | 3 | Layered structure is clear, but hybrid .ts/.js mix and flat components bucket reduce consistency |
-| Component architecture | 3 | Components are reasonably sized, but some handle API logic directly; no memoization |
+| Component architecture | 3 | Components are reasonably sized, but some handle API logic directly |
 | Feature separation | 3 | Domain-specific subdirectories exist, but flat root components blur boundaries |
 | API integration | 4 | Centralized axios client with interceptors, resource helpers, domain API modules — well-structured |
 | State management | 4 | React Query v5 for server state, Context for UI state, appropriate separation |
@@ -695,6 +691,6 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 | Routing | 4 | React Router with role-based guards, centralized path constants, module gates |
 | Type safety | 3 | TypeScript with strict mode, but `any` usage, `Record<string, unknown>`, and manual type sync with backend |
 | Error handling | 4 | Consistent axios interceptor mapping, React Query error toasts, ErrorBoundary |
-| Performance | 3 | No memoization, OverviewQuery combines 3 calls, but React Query caching is configured |
+| Performance | 3 | OverviewQuery combined 3 calls (FINDING-25, FIXED: split into three queries), but React Query caching is configured; FINDING-24 withdrawn |
 | Testing | 1 | No testing framework, no tests, no test script |
 | Maintainability | 3 | Clear structure, but hybrid languages, dead config, and duplicated login logic reduce maintainability |

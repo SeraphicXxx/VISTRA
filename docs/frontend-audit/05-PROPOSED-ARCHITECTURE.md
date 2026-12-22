@@ -162,7 +162,7 @@ Move from the current mixed structure (pages/ + components/ + hooks/ at root) to
 
 ### 3.3 Standardized data access layer
 
-**Problem (FINDING-M3, FINDING-L1):** Inconsistent use of `apiClient` vs `resource.ts` helpers. Hardcoded download paths.
+**Problem (FINDING-M3, FINDING-M9):** Inconsistent use of `apiClient` vs `resource.ts` helpers. Hardcoded download paths.
 
 **Proposed:**
 - All API calls go through `lib/api/resource.ts` helpers OR `lib/api/client.ts` directly — pick one convention and document it
@@ -171,7 +171,7 @@ Move from the current mixed structure (pages/ + components/ + hooks/ at root) to
 
 ### 3.4 Stronger TypeScript typing
 
-**Problem (FINDING-M4, FINDING-L2, FINDING-L11):** `any` usage, `Record<string, unknown>`, manual frontend-backend type sync.
+**Problem (FINDING-M4, FINDING-M10, FINDING-M7):** `any` usage, `Record<string, unknown>`, manual frontend-backend type sync.
 
 **Proposed:**
 - Replace `any` in `TableContext` with proper generics
@@ -180,7 +180,7 @@ Move from the current mixed structure (pages/ + components/ + hooks/ at root) to
 
 ### 3.5 Route-level error boundaries
 
-**Problem (FINDING-L27):** Single app-level ErrorBoundary means one component error crashes entire app.
+**Problem (FINDING-L3):** Single app-level ErrorBoundary means one component error crashes entire app.
 
 **Proposed:**
 - Add `RouteErrorBoundary` wrapper in `app/router.tsx` for staff and patient route groups
