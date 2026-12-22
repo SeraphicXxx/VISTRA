@@ -272,12 +272,36 @@ class CreateMedicalhistory(BaseModel):
         }
 
 class FamilyHistory(BaseModel):
+    """FAMILY_MEDICAL_HISTORY write payload.
+
+    The live table has one jsonb column, ``conditions``, that holds the
+    list of conditions. The form sends two fields (``family_history``
+    checkboxes and ``family_history_others``), so ``from_parts`` merges
+    them into that list.
+    """
+
     conditions: list[str] | None = Field(default=None, description="List of family medical conditions")
+
+    @classmethod
+    def from_parts(
+        cls,
+        family_history: list[str] | None,
+        family_history_others: str | None,
+    ) -> "FamilyHistory":
+        conditions: list[str] = []
+        for value in family_history or []:
+            text = str(value).strip()
+            if text and text not in conditions:
+                conditions.append(text)
+        other = (family_history_others or "").strip()
+        if other and other not in conditions:
+            conditions.append(other)
+        return cls(conditions=conditions)
 
     def to_db_dict(self, patient_id: str) -> dict:
         return {
-            "patient_id" : patient_id,
-            "conditions" : self.conditions if self.conditions else [],
+            "patient_id": patient_id,
+            "conditions": list(self.conditions or []),
         }
 
 class PatientResults(BaseModel): 

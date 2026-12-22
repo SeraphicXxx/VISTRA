@@ -274,11 +274,12 @@ def _create_personal_records_from_request(
     )
     logger.debug("family_fields_present=%s", family_fields_present)
     if family_fields_present:
-        # Merge family_history list + family_history_others into one conditions array
-        conditions = list(request.family_history or [])
-        if request.family_history_others and request.family_history_others.strip():
-            conditions.append(request.family_history_others)
-        fam_data = FamilyHistory(conditions=conditions)
+        # Merge the checkbox list and the "others" text into the single
+        # conditions jsonb list stored on FAMILY_MEDICAL_HISTORY.
+        fam_data = FamilyHistory.from_parts(
+            request.family_history,
+            request.family_history_others,
+        )
         logger.debug(
             "insert_family_history data=%s", fam_data.to_db_dict(patient_id)
         )
