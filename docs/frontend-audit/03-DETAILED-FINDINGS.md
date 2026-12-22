@@ -116,9 +116,9 @@ This document presents the detailed code audit findings, organized by the audit 
 
 ## 4.3 Hooks and Application Logic
 
-### FINDING-06: Duplicate login logic across useLogin and usePatientLogin
+### FINDING-06: Duplicate login logic across useLogin and usePatientLogin — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Hooks  
 **Affected Files:** `../../frontend/src/hooks/UseLogin.ts`, `../../frontend/src/hooks/UsePatientLogin.ts`
 
@@ -138,6 +138,8 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 - `UsePatientLogin.ts` lines 17-42: identical mutation pattern
 
 **Recommended Improvement:** Extract a shared `useAuthLogin()` hook that handles the mutation and session storage, parameterized by the credential transformation function.
+
+**Resolution:** Added `useAuthLogin` in `frontend/src/hooks/UseAuthLogin.ts`. It owns the mutation, `sessionManager.setLogin(data.user)`, and the error message. `useLogin` passes the staff mapping (`email` → `identifier`, `on_duty` default `false`); `usePatientLogin` passes the request as-is. Both hooks keep their original return shape, and `PATIENT_ID_PATTERN` stays exported for ID validation.
 
 **Implementation Priority:** MEDIUM  
 **Estimated Complexity:** LOW
@@ -212,9 +214,9 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ---
 
-### FINDING-10: Some API responses typed as `Record<string, unknown>` or `any`
+### FINDING-10: Some API responses typed as `Record<string, unknown>` or `any` — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Type safety  
 **Affected Files:** `../../frontend/src/api/patient.api.ts`, `../../frontend/src/hooks/query/PatientQuery.ts`
 
@@ -232,6 +234,8 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 - `PatientQuery.ts` line 192: `return (data as any)?.data ?? data ?? [];`
 
 **Recommended Improvement:** Define proper TypeScript interfaces for medical history, family history, and registration responses. Replace `any` with typed access.
+
+**Resolution:** Added `MedicalHistory` and `FamilyHistory` interfaces to `frontend/src/api/schema/PatientSchema.ts`. `MedicalHistory` uses the `MEDICAL_HISTORY` columns; `FamilyHistory` mirrors the live `FAMILY_MEDICAL_HISTORY` row, which has one jsonb column, `conditions`, that holds the list of conditions. `getPatientMedicalHistory` and `getPatientFamilyHistory` in `patient.api.ts` use them. `patient.sample.ts` re-exports the same types, `profile.tsx` maps the response directly, and `FamilyHistoryTab` shows the conditions list. The `as any` in `usePatientRegistrationsQuery` was already removed before this fix.
 
 **Implementation Priority:** MEDIUM  
 **Estimated Complexity:** LOW
@@ -437,9 +441,9 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ---
 
-### FINDING-20: ProtectedPatientRoute uses `isPatientLike()` which infers role from ID pattern
+### FINDING-20: ProtectedPatientRoute uses `isPatientLike()` which infers role from ID pattern — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Authentication  
 **Affected Files:** `../../frontend/src/utils/SessionManager.ts`, `../../frontend/src/routes/ProtectedPatientRoute.tsx`
 
@@ -452,6 +456,8 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 **Evidence:** `SessionManager.ts` line 121: `return /^\d{8}-[SFA]$/i.test(userId.trim());` (inside `isPatientLike()`, lines 114-124)
 
 **Recommended Improvement:** Rely on the `role` field from the JWT/user object stored in session, not on ID pattern inference. Use ID pattern only as a fallback for legacy sessions.
+
+**Resolution:** `SessionManager.isPatientLike()` now checks the explicit backend patient roles `student`, `faculty`, and `professor`. The ID-pattern fallback is removed. The guards handle sessions with a missing or unknown role: `ProtectedRoute` and `ProtectedPatientRoute` send them to login, and `GuestRoute` keeps the login page mounted so the user can sign in again. A session without a role no longer reaches staff routes or bounces between portals. The role is still client-side UI state; the backend JWT and RLS remain the security boundary.
 
 **Implementation Priority:** MEDIUM  
 **Estimated Complexity:** LOW

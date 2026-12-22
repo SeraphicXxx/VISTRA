@@ -64,19 +64,20 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ## MEDIUM Findings
 
-### FINDING-M1: Duplicate login logic across staff and patient portals
+### FINDING-M1: Duplicate login logic across staff and patient portals — FIXED
 
 **Finding ID:** FINDING-06  
 **Title:** Duplicate authentication logic in useLogin and usePatientLogin  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Hooks  
-**Affected Files:** `../../frontend/src/hooks/UseLogin.ts`, `../../frontend/src/hooks/UsePatientLogin.ts`  
+**Affected Files:** `../../frontend/src/hooks/UseLogin.ts`, `../../frontend/src/hooks/UsePatientLogin.ts`, `../../frontend/src/hooks/UseAuthLogin.ts`  
 **Observed Implementation:** Both hooks implement nearly identical mutation logic — call `login()`, on success call `sessionManager.setLogin()`, error handling via `axios.isAxiosError`.  
 **Problem:** Changes to login behavior must be made in two places.  
 **Potential Impact:** Inconsistent login behavior between staff and patient portals. Bug fixes in one may not propagate to the other.  
 **Evidence:** `UseLogin.ts` lines 21-53 vs `UsePatientLogin.ts` lines 17-42.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW (extract shared `useAuthLogin()` hook)
+**Estimated Complexity:** LOW (extract shared `useAuthLogin()` hook)  
+**Resolution:** Both hooks now call `useAuthLogin` (`frontend/src/hooks/UseAuthLogin.ts`). Staff keeps its `email` → `identifier` mapping and `on_duty` default; patient sends the request as-is. Return shapes and the `PATIENT_ID_PATTERN` export are unchanged.
 
 ---
 
@@ -112,35 +113,37 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-M4: Weak typing on several API endpoints
+### FINDING-M4: Weak typing on several API endpoints — FIXED
 
 **Finding ID:** FINDING-10  
 **Title:** API responses typed as `Record<string, unknown>` or `any`  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Type safety  
-**Affected Files:** `../../frontend/src/api/patient.api.ts`, `../../frontend/src/hooks/query/PatientQuery.ts`  
+**Affected Files:** `../../frontend/src/api/patient.api.ts`, `../../frontend/src/hooks/query/PatientQuery.ts`, `../../frontend/src/api/schema/PatientSchema.ts`, `../../frontend/src/pages/patient/profile/profile.tsx`  
 **Observed Implementation:** `getPatientMedicalHistory` returns `ApiResponse<Record<string, unknown>>`. `getPatientFamilyHistory` returns `ApiResponse<Record<string, unknown>>`. `usePatientRegistrationsQuery` uses `(data as any)?.data ?? data ?? []`.  
 **Problem:** Weak typing bypasses TypeScript checking on medical history, family history, and registrations responses.  
 **Potential Impact:** Runtime errors when accessing properties. No IntelliSense. Refactoring is riskier.  
 **Evidence:** `patient.api.ts` lines 195, 213; `PatientQuery.ts` line 192.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW (define proper interfaces)
+**Estimated Complexity:** LOW (define proper interfaces)  
+**Resolution:** Added `MedicalHistory` and `FamilyHistory` interfaces in `PatientSchema.ts` and used them in `patient.api.ts`, `patient.sample.ts`, `profile.tsx`, and `FamilyHistoryTab.tsx`. `FamilyHistory` matches the live `FAMILY_MEDICAL_HISTORY` row: one `conditions` jsonb list. The `as any` casts in the profile page are removed; the `PatientQuery.ts` registration cast was already gone.
 
 ---
 
-### FINDING-M5: Role inference from ID pattern in SessionManager
+### FINDING-M5: Role inference from ID pattern in SessionManager — FIXED
 
 **Finding ID:** FINDING-20  
 **Title:** `isPatientLike()` infers role from user ID pattern  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Authentication  
-**Affected Files:** `../../frontend/src/utils/SessionManager.ts`, `../../frontend/src/routes/ProtectedPatientRoute.tsx`  
+**Affected Files:** `../../frontend/src/utils/SessionManager.ts`, `../../frontend/src/routes/ProtectedRoute.tsx`, `../../frontend/src/routes/GuestRoute.tsx`, `../../frontend/src/routes/ProtectedPatientRoute.tsx`  
 **Observed Implementation:** `SessionManager.isPatientLike()` (lines 114-124) infers patient role from user ID pattern `/^\d{8}-[SFA]$/i` when no role is stored.  
 **Problem:** Client-side role inference from ID pattern is fragile and can be spoofed by modifying localStorage.  
 **Potential Impact:** A user could modify localStorage to appear as a patient. However, backend APIs enforce actual authorization, limiting data exposure.  
 **Evidence:** `SessionManager.ts` lines 119-121.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW (rely on `role` field from JWT/user object)
+**Estimated Complexity:** LOW (rely on `role` field from JWT/user object)  
+**Resolution:** `isPatientLike()` now uses only the explicit backend patient roles `student`, `faculty`, and `professor`; the ID-pattern fallback is removed. Guards were updated to match: sessions with a missing or unknown role go to login, `GuestRoute` keeps the login page open for them, and they no longer reach staff routes or bounce between portals. Backend JWT/RLS remains the security boundary.
 
 ---
 
@@ -376,7 +379,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 |----------|-------|-------------|
 | CRITICAL | 0 | — |
 | HIGH | 2 (1 fixed) | H1 (testing), H2 (localStorage tokens — FIXED: httpOnly cookies) |
-| MEDIUM | 11 | M1-M11 |
+| MEDIUM | 11 (3 fixed) | M1-M11 (M1, M4, M5 fixed) |
 | LOW | 10 | L1-L10 |
 | **Total** | **23** | |
 
@@ -388,4 +391,4 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 2. **localStorage token storage** (HIGH, **FIXED**) — was XSS account compromise risk; resolved by moving tokens to httpOnly cookies set by the backend
 3. **Manual frontend-backend type sync** (MEDIUM) — runtime type mismatches likely over time
 4. **No render optimization** (MEDIUM) — performance risk as app grows
-5. **Duplicate login logic** (MEDIUM) — inconsistency risk between portals
+5. **Duplicate login logic** (MEDIUM, **FIXED**) — was inconsistency risk between portals; resolved with the shared `useAuthLogin` hook

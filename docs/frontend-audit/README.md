@@ -41,18 +41,18 @@ The frontend has a sound foundational architecture with clear separation between
 |----------|----------|------------|
 | No automated testing framework | HIGH | H1 |
 | Tokens stored in localStorage (XSS risk) — **FIXED** via httpOnly cookies | HIGH (fixed) | H2 |
-| Duplicate login logic (staff vs patient) | MEDIUM | M1 |
+| Duplicate login logic (staff vs patient) — **FIXED** via shared `useAuthLogin` hook | MEDIUM (fixed) | M1 |
 | Hybrid .ts/.js with inconsistent linting | MEDIUM | M2 |
 | Inconsistent API abstraction usage | MEDIUM | M3 |
-| Weak typing (`any`, `Record<string, unknown>`) | MEDIUM | M4, L2 |
-| Role inference from ID pattern | MEDIUM | M5 |
+| Weak typing (`any`, `Record<string, unknown>`) — **FIXED** for history responses; `TableContext` `any` remains | MEDIUM (fixed) | M4, L2 |
+| Role inference from ID pattern — **FIXED** with explicit patient roles and guard updates | MEDIUM (fixed) | M5 |
 | Overview query combines 3 API calls | MEDIUM | M6 |
 
 ### Most Important Recommendations
 
 1. **Add Vitest + React Testing Library + Playwright** (Phase 1, HIGH priority)
 2. ~~**Migrate token storage away from localStorage**~~ **Done** — tokens are now `HttpOnly` cookies (FINDING-H2 fixed); a strict CSP remains a follow-up hardening step
-3. **Consolidate login logic** into a single shared hook (Phase 2, MEDIUM priority)
+3. ~~**Consolidate login logic** into a single shared hook~~ **Done** — `useAuthLogin` is shared by both login hooks (M1 fixed)
 4. **Standardize API data access** on one convention (resource.ts helpers OR apiClient) (Phase 2)
 5. **Eliminate `any` types** and define proper interfaces (Phase 2)
 6. **Reorganize into feature-based structure** (Phase 3, MEDIUM priority)
