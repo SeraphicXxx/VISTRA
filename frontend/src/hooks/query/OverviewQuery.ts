@@ -4,41 +4,75 @@ import { getDentalVisit } from "/@/api/dental.api";
 import { getMedicalVisit } from "/@/api/medical.api";
 import { getOverviewStats } from "/@/api/overview.api";
 
+const PANEL_QUERY_OPTIONS = {
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    retry: 1,
+};
+
+/** The consultations panel splits its limit evenly between medical and dental. */
+function consultationPageSize(consultationLimit: number) {
+    return Math.max(1, Math.ceil(consultationLimit / 2));
+}
+
 /**
  * Overview panel server state.
- * Single consolidated query to avoid duplicate mounts/refetches.
+ * Three independent queries, so one slow or failed source does not block the others.
  * - Appointments: GET /appointments/
- * - Consultations: merged GET /medical/ + GET /dental/
+ * - Medical: GET /medical/
+ * - Dental: GET /dental/
  */
-export function useOverviewData(appointmentLimit = 6, consultationLimit = 8) {
+export function useOverviewAppointments(appointmentLimit = 6) {
     return useQuery({
-        queryKey: ["overview", appointmentLimit, consultationLimit],
+        queryKey: ["overview", "appointments", appointmentLimit],
         queryFn: async ({ signal }) => {
-            const consultationHalf = Math.ceil(consultationLimit / 2);
-            const [appointmentsRes, medicalRes, dentalRes] = await Promise.all([
-                getAllAppointments({ page: 1, page_size: appointmentLimit }, signal),
-                getMedicalVisit({ page: 1, page_size: consultationHalf }, signal),
-                getDentalVisit({ page: 1, page_size: consultationHalf }, signal),
-            ]);
+            const res = await getAllAppointments({ page: 1, page_size: appointmentLimit }, signal);
 
-            if (!appointmentsRes.data.data) {
+            if (!res.data.data) {
                 throw new Error("Appointment data is missing");
             }
-            if (!medicalRes.data.data || !dentalRes.data.data) {
-                throw new Error("Consultation data is missing");
+
+            return res.data.data;
+        },
+        ...PANEL_QUERY_OPTIONS,
+    });
+}
+
+export function useOverviewMedical(consultationLimit = 8) {
+    const pageSize = consultationPageSize(consultationLimit);
+
+    return useQuery({
+        queryKey: ["overview", "medical", pageSize],
+        queryFn: async ({ signal }) => {
+            const res = await getMedicalVisit({ page: 1, page_size: pageSize }, signal);
+
+            if (!res.data.data) {
+                throw new Error("Medical data is missing");
             }
 
-            return {
-                appointments: appointmentsRes.data.data,
-                medical: medicalRes.data.data,
-                dental: dentalRes.data.data,
-            };
+            return res.data.data;
         },
-        refetchOnWindowFocus: false,
-        refetchOnMount: false,
-        staleTime: 60_000,
-        gcTime: 5 * 60_000,
-        retry: 1,
+        ...PANEL_QUERY_OPTIONS,
+    });
+}
+
+export function useOverviewDental(consultationLimit = 8) {
+    const pageSize = consultationPageSize(consultationLimit);
+
+    return useQuery({
+        queryKey: ["overview", "dental", pageSize],
+        queryFn: async ({ signal }) => {
+            const res = await getDentalVisit({ page: 1, page_size: pageSize }, signal);
+
+            if (!res.data.data) {
+                throw new Error("Dental data is missing");
+            }
+
+            return res.data.data;
+        },
+        ...PANEL_QUERY_OPTIONS,
     });
 }
 

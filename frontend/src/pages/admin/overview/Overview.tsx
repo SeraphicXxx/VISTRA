@@ -12,7 +12,7 @@ import {
     LiveDot,
     RevealItem,
 } from "/@/components/adminanim";
-import {useOverviewData, useOverviewStats} from "/@/hooks/query/OverviewQuery";
+import {useOverviewAppointments, useOverviewMedical, useOverviewDental, useOverviewStats} from "/@/hooks/query/OverviewQuery";
 import type {StatData} from "/@/utils/statsCard";
 import {
   mapAppointmentToTable,
@@ -253,29 +253,31 @@ function PanelError({
 }
 
 function ConsultationPanel({
-  medical,
-  dental,
-  loading,
-  isError,
+  medicalQuery,
+  dentalQuery,
   onRetry,
 }: {
-  medical?: { items: Parameters<typeof mapMedicalToOverview>[0][] };
-  dental?: { items: Parameters<typeof mapDentalToOverview>[0][] };
-  loading: boolean;
-  isError: boolean;
+  medicalQuery: ReturnType<typeof useOverviewMedical>;
+  dentalQuery: ReturnType<typeof useOverviewDental>;
   onRetry: () => void;
 }) {
+  const {data: medical, isError: medicalError} = medicalQuery;
+  const {data: dental, isError: dentalError} = dentalQuery;
+
   const records = useMemo<ConsultationEntry[]>(() => {
-    if (!medical || !dental) return [];
     const merged = [
-      ...medical.items.map(mapMedicalToOverview),
-      ...dental.items.map(mapDentalToOverview),
+      ...(medical?.items ?? []).map(mapMedicalToOverview),
+      ...(dental?.items ?? []).map(mapDentalToOverview),
     ] as unknown as (ConsultationEntry & { visitDate: string })[];
     return merged
       .sort((a, b) => +new Date(b.visitDate) - +new Date(a.visitDate))
       .slice(0, CONSULTATION_LIMIT);
   }, [medical, dental]);
 
+  const hasData = Boolean(medical || dental);
+  const loading = !hasData && (medicalQuery.isFetching || dentalQuery.isFetching);
+  const isError = !hasData && medicalError && dentalError;
+  const partial = hasData && (medicalError || dentalError);
   const state = loading ? "loading" : isError ? "error" : "ready";
 
   return (
@@ -292,28 +294,43 @@ function ConsultationPanel({
       {state === "error" && (
         <PanelError message="Consultations failed to load." onRetry={onRetry} />
       )}
-      {state === "ready" && <ConsultationsList entries={records} />}
+      {state === "ready" && (
+        <>
+          {partial && (
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs text-textMuted">
+              <span>Some records could not load.</span>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="font-semibold text-primary"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          <ConsultationsList entries={records} />
+        </>
+      )}
     </AnalyticsPanel>
   );
 }
 
 function AppointmentsPanel({
-  appointments,
-  loading,
-  isError,
+  query,
   onRetry,
 }: {
-  appointments?: { items: Parameters<typeof mapAppointmentToTable>[0][] };
-  loading: boolean;
-  isError: boolean;
+  query: ReturnType<typeof useOverviewAppointments>;
   onRetry: () => void;
 }) {
+  const {data, isFetching, isError} = query;
+  const loading = !data && isFetching;
+
   const recent = useMemo(
     () =>
-      (appointments?.items ?? [])
+      (data?.items ?? [])
         .map(mapAppointmentToTable)
         .slice(0, APPOINTMENT_LIMIT),
-    [appointments]
+    [data]
   );
 
   const state = loading ? "loading" : isError ? "error" : "ready";
@@ -345,9 +362,14 @@ function deltaString(today: number, yesterday: number): string | undefined {
 }
 
 export default function OverviewTab() {
-    const {data, isLoading, isFetching, isError, refetch} = useOverviewData(APPOINTMENT_LIMIT, 8);
-    const loading = isLoading || (isFetching && !data);
-    const retry = () => refetch();
+    const appointmentsQuery = useOverviewAppointments(APPOINTMENT_LIMIT);
+    const medicalQuery = useOverviewMedical(CONSULTATION_LIMIT);
+    const dentalQuery = useOverviewDental(CONSULTATION_LIMIT);
+    const retryAppointments = () => appointmentsQuery.refetch();
+    const retryConsultations = () => {
+        void medicalQuery.refetch();
+        void dentalQuery.refetch();
+    };
     const {data: statsRow, isLoading: statsLoading} = useOverviewStats();
 
     const stats: StatData[] = statsRow ? [
@@ -380,8 +402,15 @@ export default function OverviewTab() {
                 />
             )}
             <div className="reveal-group mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <ConsultationPanel medical={data?.medical} dental={data?.dental} loading={loading} isError={isError} onRetry={retry}/>
-                <AppointmentsPanel appointments={data?.appointments} loading={loading} isError={isError} onRetry={retry}/>
+                <ConsultationPanel
+                    medicalQuery={medicalQuery}
+                    dentalQuery={dentalQuery}
+                    onRetry={retryConsultations}
+                />
+                <AppointmentsPanel
+                    query={appointmentsQuery}
+                    onRetry={retryAppointments}
+                />
             </div>
         </>
     );
