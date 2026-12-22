@@ -1,3 +1,4 @@
+import type {components} from "/@/api/schema/generated";
 import {AppointmentStatus} from "/@/types/Appointment";
 
 export interface AppointmentSchema {
@@ -23,14 +24,7 @@ export interface AppointmentSchema {
 
     course: string;
 }
-export interface CreateAppointmentRequest {
-    patient_id: string;
-    scheduled_start: string;
-    scheduled_end: string;
-    reason?: string | null;
-    location?: string | null;
-    notes?: string | null;
-}
+export type CreateAppointmentRequest = components["schemas"]["CreateAppointmentRequest"];
 
 export interface UpdateAppointmentRequest {
     status?: string;
