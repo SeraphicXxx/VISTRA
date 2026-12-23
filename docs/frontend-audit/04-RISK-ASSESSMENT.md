@@ -97,19 +97,21 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-M3: Inconsistent API abstraction layer usage
+### FINDING-M3: Inconsistent API abstraction layer usage — FIXED
 
 **Finding ID:** FINDING-09  
 **Title:** Mixed use of `apiClient` vs `resource.ts` helpers across API files  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** API integration  
 **Affected Files:** `../../frontend/src/api/patient.api.ts`, `../../frontend/src/api/attachments.api.ts`, `../../frontend/src/api/overview.api.ts`  
 **Observed Implementation:** Some API files use `resource.ts` helpers (`getResource`, `listResource`, `sendResource`), while `patient.api.ts`, `attachments.api.ts`, and `overview.api.ts` use `apiClient` directly for some or all calls.  
-**Problem:** Inconsistent abstraction. Some endpoints bypass the generic resource helpers, leading to inconsistent error handling and request configuration.  
+**Problem:** Inconsistent abstraction. Some endpoints bypass the generic resource helpers, leading to inconsistent request configuration and two patterns to learn.  
 **Potential Impact:** Inconsistent developer experience. New developers may not know which pattern to follow.  
-**Evidence:** `patient.api.ts` line 22 (direct `apiClient`) vs line 120 (`listResource`). `attachments.api.ts` line 36 (direct `apiClient`).  
+**Evidence:** `patient.api.ts` line 22 (direct `apiClient`) vs line 120 (`listResource`). `attachments.api.ts` line 36 (direct `apiClient`). `overview.api.ts` line 7 (direct `apiClient`).  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** MEDIUM
+**Estimated Complexity:** MEDIUM  
+**Resolution (2026-12-23):** Moved the avoidable bypasses onto the `resource.ts` helpers: `getOverviewStats` (`overview.api.ts`) now uses `getResource`; `getAttachmentsByAppointment` and `getMyAttachments` (`attachments.api.ts`) now use `listResource` with `{ appointment_id }` query params; `reviewPatientRegistration` (`patient.api.ts`) now uses `sendResource("PATCH", ...)`. Direct `apiClient` calls remain only for multipart uploads (`patient.api.ts` profile picture upload, `attachments.api.ts` attachment upload) and blob downloads (`patient.api.ts` profile picture fetches, `attachments.api.ts` download). Those cases need request or response options that the helpers do not take.
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser.
 
 ---
 
@@ -213,11 +215,11 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 
 ---
 
-### FINDING-M10: `any` type in TableContext
+### FINDING-M10: `any` type in TableContext — FIXED
 
 **Finding ID:** FINDING-22  
 **Title:** `TableContext` created with `any` generic  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Type safety  
 **Affected Files:** `../../frontend/src/context/TableContext.tsx`  
 **Observed Implementation:** Line 38: `createContext<TableContextValue<any> | undefined>`.  
@@ -225,15 +227,17 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 **Potential Impact:** Type-related bugs in table filtering/pagination not caught at compile time.  
 **Evidence:** `TableContext.tsx` line 38.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW
+**Estimated Complexity:** LOW  
+**Resolution (2026-12-23):** Removed `any`. The context is now created as `TableContextValue<unknown> | undefined`; `TableProvider<T>` writes the typed value and `useTableContext<T>()` restores the caller's row type. Filter keys and values stay checked, with no `any` left in the context.  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser.
 
 ---
 
-### FINDING-M11: TableContext is a monolithic 330-line context
+### FINDING-M11: TableContext is a monolithic 330-line context — FIXED
 
 **Finding ID:** FINDING-05  
 **Title:** TableContext combines search, filter, pagination, execution  
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Component architecture  
 **Affected Files:** `../../frontend/src/context/TableContext.tsx`  
 **Observed Implementation:** 330-line file managing multiple table concerns. Uses `any` generic (see FINDING-M10).  
@@ -241,7 +245,9 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 **Potential Impact:** Difficult to extend or maintain as table requirements grow.  
 **Evidence:** `TableContext.tsx` — 330 lines, `any` generic.  
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** MEDIUM
+**Estimated Complexity:** MEDIUM  
+**Resolution (2026-12-23):** Split the logic into focused hooks in `src/context/table/`: `useTableFilters` (search and filters), `useTablePagination` (page state and navigation), `useTableQueryRunner` (stable `runQuery` over one state ref) and shared `types.ts`. `TableContext.tsx` is now 118 lines and only composes the hooks. `TableProvider`, `useTableContext` and the `Filters` type keep the same API, so `Filters.tsx` and `TableDesignPreset.tsx` needed no edits. A new table feature such as sorting now needs one hook and one context field.  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser.
 
 ---
 
@@ -441,7 +447,7 @@ None identified. No CRITICAL severity issues were found in the frontend codebase
 |----------|-------|-------------|
 | CRITICAL | 0 | — |
 | HIGH | 2 (1 fixed) | H1 (testing), H2 (localStorage tokens — FIXED: httpOnly cookies) |
-| MEDIUM | 13 (5 fixed) | M1–M13 (M1, M4, M5, M6, M12 fixed) |
+| MEDIUM | 13 (8 fixed) | M1–M13 (M1, M3, M4, M5, M6, M10, M11, M12 fixed) |
 | LOW | 9 | L1–L9 |
 | **Total** | **24** | FINDING-24 is withdrawn and not counted |
 

@@ -95,9 +95,9 @@ This document presents the detailed code audit findings, organized by the audit 
 
 ---
 
-### FINDING-05: TableContext is a monolithic context with 300+ lines
+### FINDING-05: TableContext is a monolithic context with 300+ lines — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Component architecture  
 **Affected Files:** `../../frontend/src/context/TableContext.tsx` (330 lines)
 
@@ -112,7 +112,9 @@ This document presents the detailed code audit findings, organized by the audit 
 **Recommended Improvement:** Consider splitting into smaller contexts or hooks (useTableSearch, useTablePagination, useTableFilters). Replace `any` with proper generics.
 
 **Implementation Priority:** LOW  
-**Estimated Complexity:** MEDIUM
+**Estimated Complexity:** MEDIUM  
+**Resolution (2026-12-23):** Split into focused hooks in `src/context/table/`: `useTableFilters` (search and filters), `useTablePagination` (page state and navigation), `useTableQueryRunner` (stable `runQuery` over one state ref) and shared `types.ts`. `TableContext.tsx` is now 118 lines and only composes the hooks. `TableProvider`, `useTableContext` and the `Filters` type keep the same API, so `Filters.tsx` and `TableDesignPreset.tsx` needed no edits. The context is created as `TableContextValue<unknown> | undefined`; `TableProvider<T>` and `useTableContext<T>()` carry the row type, so no `any` remains.  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser. Matches FINDING-M11 in `04-RISK-ASSESSMENT.md`.
 
 ---
 
@@ -188,16 +190,16 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ---
 
-### FINDING-09: Inconsistent use of apiClient vs resource helpers across API files
+### FINDING-09: Inconsistent use of apiClient vs resource helpers across API files — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** API integration  
 **Affected Files:** `../../frontend/src/api/patient.api.ts`, `../../frontend/src/api/attachments.api.ts`, `../../frontend/src/api/overview.api.ts`
 
 **Observed Implementation:** Some API files use `resource.ts` helpers (`getResource`, `listResource`, `sendResource`), while others use `apiClient` directly:
-- `patient.api.ts`: Uses `apiClient` directly for profile picture, registrations, review; uses `resource.ts` for most others
-- `attachments.api.ts`: Uses `apiClient` directly for all calls
-- `overview.api.ts`: Uses `apiClient` directly
+- `patient.api.ts`: Uses `apiClient` directly for profile picture (lines 22, 61, 86) and registration review (line 264); uses `resource.ts` for all others, including registrations (lines 250-261)
+- `attachments.api.ts`: Uses `apiClient` directly for all calls (lines 36, 65, 78, 90)
+- `overview.api.ts`: Uses `apiClient` directly (line 7)
 
 **Problem:** Inconsistent abstraction layer. Some endpoints use the generic resource helpers, others bypass them.
 
@@ -212,7 +214,9 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 **Recommended Improvement:** Standardize on either `resource.ts` helpers or `apiClient` for all API calls. Document when direct `apiClient` usage is justified (e.g., multipart/form-data, blob responses).
 
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** MEDIUM
+**Estimated Complexity:** MEDIUM  
+**Resolution (2026-12-23):** Moved the avoidable bypasses onto the `resource.ts` helpers: `getOverviewStats` (`overview.api.ts`) now uses `getResource`; `getAttachmentsByAppointment` and `getMyAttachments` (`attachments.api.ts`) now use `listResource` with `{ appointment_id }` query params; `reviewPatientRegistration` (`patient.api.ts`) now uses `sendResource("PATCH", ...)`. Direct `apiClient` calls remain only for multipart uploads (`patient.api.ts` profile picture upload, `attachments.api.ts` attachment upload) and blob downloads (`patient.api.ts` profile picture fetches, `attachments.api.ts` download). Those cases need request or response options that the helpers do not take. Both paths call the same `apiClient`, so error handling and interceptors were already the same; the issue was convention only.
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser. Matches FINDING-M3 in `04-RISK-ASSESSMENT.md`.
 
 ---
 
@@ -491,26 +495,26 @@ The only difference is the form state interface (`LoginRequest` vs `PatientLogin
 
 ## 4.9 TypeScript and Type Safety
 
-### FINDING-22: `any` type used in TableContext and PatientQuery
+### FINDING-22: `any` type used in TableContext — FIXED
 
-**Severity:** MEDIUM  
+**Severity:** MEDIUM — **Status: FIXED**  
 **Category:** Type safety  
-**Affected Files:** `../../frontend/src/context/TableContext.tsx`, `../../frontend/src/hooks/query/PatientQuery.ts`
+**Affected Files:** `../../frontend/src/context/TableContext.tsx`
 
-**Observed Implementation:** `TableContext` is created with `TableContextValue<any>` (line 38). `PatientQuery.ts` uses `(data as any)` (line 192).
+**Observed Implementation:** `TableContext` was created with `TableContextValue<any>` (line 38).
 
 **Problem:** `any` bypasses TypeScript type checking, defeating the purpose of using TypeScript.
 
 **Potential Consequence:** Type-related bugs may not be caught at compile time. Refactoring is riskier.
 
-**Evidence:** 
-- `TableContext.tsx` line 38: `createContext<TableContextValue<any> | undefined>`
-- `PatientQuery.ts` line 192: `(data as any)?.data ?? data ?? []`
+**Evidence:** `TableContext.tsx` line 38: `createContext<TableContextValue<any> | undefined>`
 
-**Recommended Improvement:** Replace `any` with proper generics. For `TableContext`, ensure `T` flows through properly. For `PatientQuery`, define a registration response interface.
+**Recommended Improvement:** Replace `any` with proper generics so `T` flows through properly.
 
 **Implementation Priority:** MEDIUM  
-**Estimated Complexity:** LOW
+**Estimated Complexity:** LOW  
+**Resolution (2026-12-23):** `TableContext.tsx` now creates the context as `TableContextValue<unknown> | undefined`. `TableProvider<T>` stores the typed value and `useTableContext<T>()` returns it with the caller's row type, so filter keys and values stay checked and no `any` remains. Local copies of the table logic moved to `src/context/table/` hooks (see FINDING-05).  
+**Verified:** `npm run build` passes. `npx tsc --noEmit` reports the same 6 errors as before the change. Not checked in a browser. Matches FINDING-M10 in `04-RISK-ASSESSMENT.md`.
 
 ---
 

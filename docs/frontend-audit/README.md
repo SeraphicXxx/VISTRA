@@ -43,8 +43,8 @@ The frontend has a sound foundational architecture with clear separation between
 | Tokens stored in localStorage (XSS risk) — **FIXED** via httpOnly cookies | HIGH (fixed) | H2 |
 | Duplicate login logic (staff vs patient) — **FIXED** via shared `useAuthLogin` hook | MEDIUM (fixed) | M1 |
 | Hybrid .ts/.js with inconsistent linting | MEDIUM | M2 |
-| Inconsistent API abstraction usage | MEDIUM | M3 |
-| Weak typing (`any`, `Record<string, unknown>`) — **FIXED** for history responses; `TableContext` `any` remains | MEDIUM (fixed) | M4, L2 |
+| Inconsistent API abstraction usage — **FIXED** via `resource.ts` helpers; direct `apiClient` only for multipart uploads and blob downloads | MEDIUM (fixed) | M3 |
+| Weak typing (`any`, `Record<string, unknown>`) — **FIXED** for history responses and `TableContext` (now `unknown` at the context boundary) | MEDIUM (fixed) | M4, L2 |
 | Role inference from ID pattern — **FIXED** with explicit patient roles and guard updates | MEDIUM (fixed) | M5 |
 | Overview query combines 3 API calls | MEDIUM | M6 |
 
@@ -53,7 +53,7 @@ The frontend has a sound foundational architecture with clear separation between
 1. **Add Vitest + React Testing Library + Playwright** (Phase 1, HIGH priority)
 2. ~~**Migrate token storage away from localStorage**~~ **Done** — tokens are now `HttpOnly` cookies (FINDING-H2 fixed); a strict CSP remains a follow-up hardening step
 3. ~~**Consolidate login logic** into a single shared hook~~ **Done** — `useAuthLogin` is shared by both login hooks (M1 fixed)
-4. **Standardize API data access** on one convention (resource.ts helpers OR apiClient) (Phase 2)
+4. ~~**Standardize API data access** on one convention (resource.ts helpers OR apiClient)~~ **Done** — all API calls use `resource.ts` helpers; direct `apiClient` only for multipart uploads and blob downloads (M3 fixed)
 5. **Eliminate `any` types** and define proper interfaces (Phase 2)
 6. **Reorganize into feature-based structure** (Phase 3, MEDIUM priority)
 
@@ -79,7 +79,7 @@ No application source files were modified during this audit. All findings are ev
 | `01-PROJECT-OVERVIEW.md` | Repository discovery — dependencies, config, directory tree |
 | `02-CURRENT-ARCHITECTURE.md` | Architecture mapping — data flow, auth flow, routing, diagrams |
 | `03-DETAILED-FINDINGS.md` | All 23 findings organized by audit category with evidence |
-| `04-RISK-ASSESSMENT.md` | Severity-classified findings (2 HIGH, 11 MEDIUM, 10 LOW) |
+| `04-RISK-ASSESSMENT.md` | Severity-classified findings (2 HIGH, 13 MEDIUM, 9 LOW; 9 fixed) |
 | `05-PROPOSED-ARCHITECTURE.md` | Target folder structure and architectural changes |
 | `06-MIGRATION-ROADMAP.md` | 5-phase implementation plan with tasks, risks, acceptance criteria |
 
