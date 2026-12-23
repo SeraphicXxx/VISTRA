@@ -1,314 +1,101 @@
-import React, {
+import {
     createContext,
-    useCallback,
     useContext,
     useMemo,
-    useRef,
-    useState,
+    type ReactNode,
 } from "react";
 
-export type Filters<T> =
-    Partial<Record<keyof T, string | null>>;
+import { useTableFilters } from "/@/context/table/useTableFilters";
+import { useTablePagination } from "/@/context/table/useTablePagination";
+import { useTableQueryRunner } from "/@/context/table/useTableQueryRunner";
+import type {
+    TableContextValue,
+    TableRunHandler,
+} from "/@/context/table/types";
 
-interface TableContextValue<T> {
-    search: string;
-    setSearch: (value: string) => void;
+export type {Filters} from "/@/context/table/types";
 
-    filters: Filters<T>;
-    setFilter: (
-        key: keyof T,
-        value: string | null,
-    ) => void;
-    clearFilters: () => void;
-
-    page: number;
-    pageSize: number;
-
-    setPage: (page: number) => void;
-    setPageSize: (pageSize: number) => void;
-
-    nextPage: () => void;
-    previousPage: () => void;
-    goToPage: (page: number) => void;
-
-    run: () => void;
-}
-
+/*
+ * React contexts cannot take a type parameter, so the stored value is
+ * type-erased with `unknown`. TableProvider and useTableContext put
+ * the row type back on each side of the context.
+ */
 const TableContext =
-    createContext<TableContextValue<any> | undefined>(
+    createContext<TableContextValue<unknown> | undefined>(
         undefined,
     );
 
 interface TableProviderProps<T> {
-    children: React.ReactNode;
-
-    onRun?: (
-        search: string,
-        filters: Filters<T>,
-        page: number,
-        pageSize: number,
-    ) => void;
+    children: ReactNode;
+    onRun?: TableRunHandler<T>;
 }
 
 export function TableProvider<T>({
                                      children,
                                      onRun,
                                  }: TableProviderProps<T>) {
+    const {runQuery, syncQuery} = useTableQueryRunner<T>(onRun);
 
-    const [search, setSearchState] = useState("");
+    const {
+        page,
+        pageSize,
+        resetPage,
+        goToPage,
+        setPageSize,
+        nextPage,
+        previousPage,
+    } = useTablePagination<T>(runQuery);
 
-    const [filters, setFilters] =
-        useState<Filters<T>>({});
+    const {
+        search,
+        filters,
+        setSearch,
+        setFilter,
+        clearFilters,
+    } = useTableFilters<T>(resetPage, runQuery);
 
-    const [page, setPageState] = useState(1);
+    syncQuery({search, filters, page, pageSize});
 
-    const [pageSize, setPageSizeState] =
-        useState(10);
-
-    /*
-     * Latest onRun in a ref so stable callbacks below never
-     * capture a stale closure. Parents pass inline closures,
-     * so onRun identity changes every render.
-     */
-    const onRunRef = useRef(onRun);
-    onRunRef.current = onRun;
-
-    /*
-     * Mirror state in refs so run() always reads current
-     * values even though its identity is stable.
-     */
-    const searchRef = useRef(search);
-    searchRef.current = search;
-
-    const filtersRef = useRef(filters);
-    filtersRef.current = filters;
-
-    const pageRef = useRef(page);
-    pageRef.current = page;
-
-    const pageSizeRef = useRef(pageSize);
-    pageSizeRef.current = pageSize;
-
-    /*
-     * Run the query using the supplied pagination values.
-     *
-     * This is important because React state updates are
-     * asynchronous. We don't want to do:
-     *
-     * setPage(2);
-     * run();
-     *
-     * because run() could still see page === 1.
-     */
-    const execute = useCallback(
-        (
-            newPage: number = page,
-            newPageSize: number = pageSize,
-        ) => {
-            onRun?.(
-                search,
-                filters,
-                newPage,
-                newPageSize,
-            );
-        },
-        [
+    const contextValue = useMemo<TableContextValue<T>>(
+        () => ({
             search,
+            setSearch,
+
             filters,
+            setFilter,
+            clearFilters,
+
             page,
             pageSize,
-            onRun,
-        ],
-    );
 
-    /*
-     * Search
-     *
-     * Changing the search resets pagination to page 1.
-     */
-    const setSearch = useCallback(
-        (value: string) => {
-            setSearchState(value);
-            setPageState(1);
-        },
-        [],
-    );
+            setPage: goToPage,
+            setPageSize,
 
-    /*
-     * Filter
-     *
-     * Changing a filter resets pagination to page 1 and
-     * immediately fires the query with the next values
-     * (state updates are async, so run() would see stale state).
-     */
-    const setFilter = useCallback(
-        (
-            key: keyof T,
-            value: string | null,
-        ) => {
-            const nextFilters = {
-                ...filtersRef.current,
-                [key]: value,
-            };
+            nextPage,
+            previousPage,
+            goToPage,
 
-            setFilters(nextFilters);
-            setPageState(1);
-
-            onRunRef.current?.(
-                searchRef.current,
-                nextFilters,
-                1,
-                pageSizeRef.current,
-            );
-        },
-        [],
-    );
-
-    /*
-     * Clear search + filters
-     * and return to page 1.
-     */
-    const clearFilters = useCallback(() => {
-        setFilters({});
-        setSearchState("");
-        setPageState(1);
-
-        onRunRef.current?.(
-            "",
-            {},
-            1,
-            pageSizeRef.current,
-        );
-    }, []);
-
-    /*
-     * Go directly to a page.
-     */
-    const goToPage = useCallback(
-        (newPage: number) => {
-            if (newPage < 1) {
-                return;
-            }
-
-            setPageState(newPage);
-
-            execute(newPage, pageSize);
-        },
+            run: runQuery,
+        }),
         [
-            execute,
+            search,
+            setSearch,
+
+            filters,
+            setFilter,
+            clearFilters,
+
+            page,
             pageSize,
+
+            goToPage,
+            setPageSize,
+            nextPage,
+            previousPage,
+
+            runQuery,
         ],
     );
-
-    /*
-     * Go to the next page.
-     */
-    const nextPage = useCallback(() => {
-        const newPage = page + 1;
-
-        setPageState(newPage);
-
-        execute(newPage, pageSize);
-    }, [
-        page,
-        pageSize,
-        execute,
-    ]);
-
-    /*
-     * Go to the previous page.
-     */
-    const previousPage = useCallback(() => {
-        if (page <= 1) {
-            return;
-        }
-
-        const newPage = page - 1;
-
-        setPageState(newPage);
-
-        execute(newPage, pageSize);
-    }, [
-        page,
-        pageSize,
-        execute,
-    ]);
-
-    /*
-     * Change page size.
-     *
-     * Changing page size resets to page 1.
-     */
-    const setPageSize = useCallback(
-        (newPageSize: number) => {
-            if (newPageSize < 1) {
-                return;
-            }
-
-            setPageSizeState(newPageSize);
-            setPageState(1);
-
-            execute(1, newPageSize);
-        },
-        [execute],
-    );
-
-    /*
-     * Manually run the current query.
-     *
-     * Stable identity: reads latest state from refs.
-     * Used by TableFilters / debounced search.
-     */
-    const run = useCallback(() => {
-        onRunRef.current?.(
-            searchRef.current,
-            filtersRef.current,
-            pageRef.current,
-            pageSizeRef.current,
-        );
-    }, []);
-
-    const contextValue =
-        useMemo<TableContextValue<T>>(
-            () => ({
-                search,
-                setSearch,
-
-                filters,
-                setFilter,
-                clearFilters,
-
-                page,
-                pageSize,
-
-                setPage: goToPage,
-                setPageSize,
-
-                nextPage,
-                previousPage,
-                goToPage,
-
-                run,
-            }),
-            [
-                search,
-                setSearch,
-
-                filters,
-                setFilter,
-                clearFilters,
-
-                page,
-                pageSize,
-
-                setPageSize,
-                nextPage,
-                previousPage,
-                goToPage,
-
-                run,
-            ],
-        );
 
     return (
         <TableContext.Provider value={contextValue}>
@@ -326,5 +113,6 @@ export function useTableContext<T>(): TableContextValue<T> {
         );
     }
 
-    return context;
+    // The provider stored this value with the caller's row type.
+    return context as TableContextValue<T>;
 }
