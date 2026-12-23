@@ -1,4 +1,5 @@
-import {CreateToothRequest} from "/@/api/schema/DentalSchema";
+import {OdontogramCreateRequest} from "/@/api/schema/DentalSchema";
+import {toOption} from "/@/utils/Options";
 import {ToothModal} from "/@/components/dental/ToothModal";
 import {FormInput} from "/@/components/InputCollection";
 import {Dentition, ToothCondition, toothConditionOptions} from "/@/types/Dental";
@@ -6,8 +7,8 @@ import {useForm} from "/@/hooks/Form";
 
 interface ToothNoteModalProps {
     toothNumber: number;
-    initialRecord?: CreateToothRequest;
-    onSubmit: (record: CreateToothRequest) => void;
+    initialRecord?: OdontogramCreateRequest;
+    onSubmit: (record: OdontogramCreateRequest) => void;
     onClear: () => void;
     onClose: () => void;
 }
@@ -17,6 +18,9 @@ type ToothForm = {
     notes: string;
 };
 
+const DENTITIONS: readonly Dentition[] = ["permanent", "temporary"];
+const TOOTH_CONDITIONS: readonly ToothCondition[] = toothConditionOptions.map((option) => option.value);
+
 export function ToothNoteModal({
     toothNumber,
     initialRecord,
@@ -25,8 +29,8 @@ export function ToothNoteModal({
     onClose,
 }: ToothNoteModalProps) {
     const { form, setField, reset } = useForm<ToothForm>({
-        dentition: initialRecord?.dentition ?? "permanent",
-        condition: initialRecord?.condition ?? "sound",
+        dentition: toOption(DENTITIONS, initialRecord?.dentition) ?? "permanent",
+        condition: toOption(TOOTH_CONDITIONS, initialRecord?.condition) ?? "sound",
         notes: initialRecord?.notes ?? "",
     });
 
@@ -35,7 +39,7 @@ export function ToothNoteModal({
         condition: ToothCondition,
         notes: string,
     ) => {
-    const record: CreateToothRequest = {
+    const record: OdontogramCreateRequest = {
         tooth_number: toothNumber,
         dentition,
         condition,
@@ -96,7 +100,7 @@ export function ToothNoteModal({
                             value="permanent"
                             checked={form.dentition === "permanent"}
                             onChange={(event) =>
-                                setField("dentition", event.target.value as Dentition)
+                                setField("dentition", toOption(DENTITIONS, event.target.value) ?? form.dentition)
                             }
                         />
                         Permanent
@@ -109,7 +113,7 @@ export function ToothNoteModal({
                             value="temporary"
                             checked={form.dentition === "temporary"}
                             onChange={(event) =>
-                                setField("dentition", event.target.value as Dentition)
+                                setField("dentition", toOption(DENTITIONS, event.target.value) ?? form.dentition)
                             }
                         />
                         Temporary
@@ -133,7 +137,9 @@ export function ToothNoteModal({
                             initialRecord?.condition ?? "sound"
                         }
                         className="w-full rounded-xl border border-border bg-background px-3.5 py-3 text-sm text-textPrimary focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        onChange={(event) => setField("condition", event.target.value as ToothCondition)}
+                        onChange={(event) =>
+                            setField("condition", toOption(TOOTH_CONDITIONS, event.target.value) ?? form.condition)
+                        }
                     >
                         {toothConditionOptions.map((option) => (
                             <option

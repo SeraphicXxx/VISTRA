@@ -19,11 +19,21 @@ import { useDentalVisitDetail, useUpdateDentalVisit } from "/@/hooks/query/Denta
 import { formatDate } from "/@/utils/FormatDate";
 import { getFieldErrorString } from "/@/utils/Formatters";
 import { SaveErrorBanner } from "/@/components/SaveErrorBanner";
-import type { UpdateDentalVisit, UpdateToothRecord } from "/@/api/schema/DentalSchema";
+import type { DentalVisitUpdateRequest, OdontogramUpdateRequest } from "/@/api/schema/DentalSchema";
 
 interface DentalNotFoundProps {
   patientId?: string | null;
   dentalId?: string | null;
+}
+
+interface DentalExamForm {
+  date: string;
+  lastVisit: string;
+  floss: string;
+  brushFrequency: string;
+  calculus: string;
+  medication: string;
+  notes: string;
 }
 
 export function DentalNotFound({ patientId, dentalId }: DentalNotFoundProps) {
@@ -122,7 +132,7 @@ export default function DentalRecordView() {
 
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isExamModalOpen, setIsExamModalOpen] = useState(false);
-  const [examForm, setExamForm] = useState<Record<string, any>>({});
+  const [examForm, setExamForm] = useState<Partial<DentalExamForm>>({});
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const updateVisitMutation = useUpdateDentalVisit();
@@ -182,7 +192,7 @@ export default function DentalRecordView() {
   };
 
   const persistUpdate = (
-    payload: UpdateDentalVisit,
+    payload: DentalVisitUpdateRequest,
     onDone: () => void
   ): void => {
     if (!patientId || !dentalId) return;
@@ -210,8 +220,8 @@ export default function DentalRecordView() {
     );
   };
 
-  const handleSaveStatus = (form: Record<string, any>): void => {
-    const status = String(form.status ?? "").trim();
+  const handleSaveStatus = (form: { status?: string }): void => {
+    const status = (form.status ?? "").trim();
 
     if (!status || status === record.status) {
       setIsStatusModalOpen(false);
@@ -221,13 +231,13 @@ export default function DentalRecordView() {
     persistUpdate({ status }, () => setIsStatusModalOpen(false));
   };
 
-  const handleSaveExam = (form: Record<string, any>): void => {
-    const text = (value: unknown): string | undefined => {
-      const trimmed = String(value ?? "").trim();
+  const handleSaveExam = (form: Partial<DentalExamForm>): void => {
+    const text = (value: string | undefined): string | undefined => {
+      const trimmed = (value ?? "").trim();
       return trimmed || undefined;
     };
 
-    const payload: UpdateDentalVisit = {};
+    const payload: DentalVisitUpdateRequest = {};
     const date = text(form.date);
     const lastVisit = text(form.lastVisit);
     const brushFrequency = text(form.brushFrequency);
@@ -281,7 +291,7 @@ export default function DentalRecordView() {
       (tooth) => tooth.tooth_number === selectedTooth
     )?.id;
 
-    const toothRecord: UpdateToothRecord = {
+    const toothRecord: OdontogramUpdateRequest = {
       tooth_number: selectedTooth,
       is_permanent: form.dentition === "permanent",
       condition: form.condition,

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import {CreateToothRequest} from "/@/api/schema/DentalSchema";
+import {OdontogramCreateRequest} from "/@/api/schema/DentalSchema";
 import {PatientProfile} from "/@/api/schema/PatientSchema";
 
 export function useDentalRecordForm() {
     const [selectedStudent, setSelectedStudent] = useState<PatientProfile | null>(null);
     const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
     const [toothRecords, setToothRecords] = useState<
-        Record<number, CreateToothRequest>
+        Record<number, OdontogramCreateRequest>
     >({});
 
     const openTooth = (toothNumber: number) => {
@@ -17,7 +17,7 @@ export function useDentalRecordForm() {
         setSelectedTooth(null);
     };
 
-    const saveTooth = (record: CreateToothRequest) => {
+    const saveTooth = (record: OdontogramCreateRequest) => {
         if (selectedTooth === null) return;
 
         setToothRecords((previous) => ({

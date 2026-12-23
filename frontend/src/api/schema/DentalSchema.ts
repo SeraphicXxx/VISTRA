@@ -1,3 +1,4 @@
+import type {components} from "/@/api/schema/generated";
 import {DentalStatus, Dentition, ToothCondition} from "/@/types/Dental"
 
 export interface ToothSchema {
@@ -9,23 +10,8 @@ export interface ToothSchema {
     notes: string | null;
 }
 
-export type CreateToothRequest = Omit<
-    ToothSchema,
-    "id" | "patient_id"
->;
-
-export interface CreateDentalVisit {
-    patient_id: string;
-    last_dental_visit: string;
-    brushing_frequency: string;
-    floss: boolean
-    calculus_severity: string;
-    current_medications: string
-    notes: string
-    status: string;
-
-    tooth_records: CreateToothRequest[];
-}
+export type OdontogramCreateRequest = components["schemas"]["OdontogramCreateRequest"];
+export type DentalVisitCreateRequest = components["schemas"]["DentalVisitCreateRequest"];
 
 export interface DentalVisitSchema {
     id: number;
@@ -62,24 +48,7 @@ export interface DentalRecordDetailSchema {
     tooth_records: ToothSchema[];
 }
 
-export interface UpdateToothRecord {
-    id?: number;
-    tooth_number?: number;
-    is_permanent?: boolean;
-    condition?: string;
-    notes?: string | null;
-}
-
-export interface UpdateDentalVisit {
-    visit_date?: string;
-    last_dental_visit?: string;
-    floss?: boolean;
-    brushing_frequency?: string;
-    calculus_severity?: string;
-    current_medications?: string;
-    status?: string;
-    notes?: string;
-    tooth_records?: UpdateToothRecord[];
-}
+export type OdontogramUpdateRequest = components["schemas"]["OdontogramUpdateRequest"];
+export type DentalVisitUpdateRequest = components["schemas"]["DentalVisitUpdateRequest"];
 
 

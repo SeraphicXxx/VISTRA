@@ -24,11 +24,122 @@ import {
     ID_FIELDS,
     type Classification,
     type FormControl,
-    type PatientRecord,
 } from "/@/components/patients/newRecord/newPatientConstants";
+import type {CreatePatientRequest} from "/@/api/schema/PatientSchema";
+import {toOption} from "/@/utils/Options";
 import {Stepper, StepHeading, FieldGroup, PatientTypeToggle} from "/@/components/patients/newRecord/PatientFormParts";
 import {PasswordField} from "/@/components/patients/newRecord/PasswordField";
 import {CourseSelect} from "/@/components/patients/newRecord/CourseSelect";
+
+function text(form: FormData, name: string): string | undefined {
+    const value = String(form.get(name) ?? "").trim();
+    return value || undefined;
+}
+
+function numeric(form: FormData, name: string): number | undefined {
+    const value = text(form, name);
+    if (value === undefined) return undefined;
+
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+// Build the POST /patients/ body from the form fields. The backend expects
+// one name string in "LAST, FIRST[, MIDDLE]" form, so the three inputs are joined.
+function buildPatientRequest(form: FormData, classification: Classification): CreatePatientRequest | null {
+    const patient_id = text(form, "patient_id");
+    const firstName = text(form, "first_name");
+    const middleName = text(form, "middle_name");
+    const lastName = text(form, "last_name");
+    const address = text(form, "address");
+    const age = numeric(form, "age");
+    const barangay = text(form, "barangay");
+    const birthday = text(form, "birthday");
+    const mobileNumber = text(form, "mobile_number");
+    const password = text(form, "password");
+    const sex = toOption(SEX_OPTIONS, text(form, "sex"));
+    const civilStatus = toOption(CIVIL_STATUS_OPTIONS, text(form, "civil_status"));
+
+    if (
+        !patient_id || !firstName || !lastName || !address || age === undefined ||
+        !barangay || !birthday || !mobileNumber || !password || !sex || !civilStatus
+    ) {
+        return null;
+    }
+
+    const familyHistory = form.getAll("family_history").map(String).filter(Boolean);
+    const relationField = text(form, "emergency_relation");
+    const emergencyRelation = relationField === OTHER_OPTION
+        ? text(form, "emergency_relation_other")
+        : relationField;
+
+    return {
+        patient_id,
+        password,
+        registration_status: "approved",
+        name: [lastName, firstName, ...(middleName ? [middleName] : [])].join(", "),
+        address,
+        age,
+        barangay,
+        birthday,
+        mobile_number: mobileNumber,
+        sex,
+        civil_status: civilStatus,
+        classification,
+        course: text(form, "course"),
+        school_year: text(form, "year"),
+        section: text(form, "section"),
+        department: text(form, "department"),
+        position: text(form, "position"),
+        emergency_name: text(form, "emergency_name"),
+        emergency_relation: emergencyRelation,
+        emergency_phone: text(form, "emergency_phone"),
+        hospitalization_year: numeric(form, "hospitalization_year"),
+        diagnosis: text(form, "diagnosis"),
+        allergy_medicine: text(form, "allergy_medicine"),
+        smoking: text(form, "smoking"),
+        vaping: text(form, "vaping"),
+        alcohol_intake: text(form, "alcohol_intake"),
+        contraceptive_method: text(form, "contraceptive_method"),
+        family_history: familyHistory.length > 0 ? familyHistory : undefined,
+        family_history_others: text(form, "family_history_others"),
+        height: numeric(form, "height"),
+        weight: numeric(form, "weight"),
+        temperature: numeric(form, "temperature"),
+        heart_rate: numeric(form, "heart_rate"),
+        spo2: numeric(form, "spo2"),
+        chest_xray: text(form, "chest_xray"),
+        cbc: text(form, "cbc"),
+        urinalysis: text(form, "urinalysis"),
+        recommendation: text(form, "recommendation"),
+    };
+}
+
+// Backend validation keys that differ from the form input names.
+const BACKEND_ERROR_KEYS: Record<string, string[]> = {
+    name: ["last_name", "first_name", "middle_name"],
+    school_year: ["year"],
+    course: ["course_department"],
+};
+
+// Map FastAPI error keys onto the form inputs that build those request fields.
+function toFormFieldErrors(errors: FieldErrors): FieldErrors {
+    const mapped: FieldErrors = {};
+
+    for (const [key, message] of Object.entries(errors)) {
+        const formKeys = BACKEND_ERROR_KEYS[key];
+
+        if (formKeys) {
+            for (const formKey of formKeys) {
+                mapped[formKey] = message;
+            }
+        } else {
+            mapped[key] = message;
+        }
+    }
+
+    return mapped;
+}
 
 export default function NewPatientRecordForm() {
     const {
@@ -38,10 +149,10 @@ export default function NewPatientRecordForm() {
     } = useSavePatient();
     const notify = useNotify();
 
-    const saveErrorMessage: FieldErrors = getFieldErrors(saveError);
+    const saveErrorMessage: FieldErrors = toFormFieldErrors(getFieldErrors(saveError));
     const [classification, setClassification] = useState<Classification>("student");
     const [idError, setIdError] = useState<string>("");
-    const [pendingRecord, setPendingRecord] = useState<PatientRecord | null>(null);
+    const [pendingRecord, setPendingRecord] = useState<CreatePatientRequest | null>(null);
     const [birthday, setBirthday] = useState<string>("");
     const [emergencyRelation, setEmergencyRelation] = useState<string>("");
     const [stepIndex, setStepIndex] = useState<number>(0);
@@ -175,15 +286,12 @@ export default function NewPatientRecordForm() {
             return;
         }
 
-        const record: PatientRecord = Object.fromEntries(
-            new FormData(e.currentTarget).entries()
-        );
-
-        // "Other" relationship: send the typed text as emergency_relation instead.
-        if (record.emergency_relation === OTHER_OPTION) {
-            record.emergency_relation = String(record.emergency_relation_other ?? "").trim();
+        const record = buildPatientRequest(new FormData(e.currentTarget), classification);
+        if (!record) {
+            goToStep(0);
+            setStepError("Some details are missing. Complete the highlighted fields.");
+            return;
         }
-        delete record.emergency_relation_other;
 
         setPendingRecord(record);
     };
@@ -194,7 +302,7 @@ export default function NewPatientRecordForm() {
         if (!record) return;
 
         try {
-            await savePatient(record as any);
+            await savePatient(record);
             notify.success("The patient record was saved successfully.", {
                 title: "Patient saved",
             });
@@ -337,6 +445,7 @@ export default function NewPatientRecordForm() {
                         name="sex"
                         label="Sex"
                         options={SEX_OPTIONS}
+                        required
                         error={saveErrorMessage?.sex}
                     />
 
@@ -345,6 +454,7 @@ export default function NewPatientRecordForm() {
                         name="civil_status"
                         label="Civil status"
                         options={CIVIL_STATUS_OPTIONS}
+                        required
                         error={saveErrorMessage?.civil_status}
                     />
                 </FieldGroup>

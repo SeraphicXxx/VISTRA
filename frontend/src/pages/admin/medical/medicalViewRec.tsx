@@ -8,10 +8,11 @@ import { StatusBadge } from "/@/components/StatusBadge";
 import { EditRecordModal, statusEditFields } from "/@/components/editModal";
 import MedicalReportPdfButton from "/@/components/medical/medicalreportpdf";
 import { useMedicalVisitDetail, useUpdateMedicalVisit } from "/@/hooks/query/MedicalQuery";
-import type { MedicalRecordDetailSchema, UpdateMedicalVisit } from "/@/api/schema/MedicalSchema";
+import type { MedicalRecordDetailSchema, MedicalVisitUpdateRequest } from "/@/api/schema/MedicalSchema";
 import { formatDate } from "/@/utils/FormatDate";
 import { getFieldErrorString } from "/@/utils/Formatters";
 import { SaveErrorBanner } from "/@/components/SaveErrorBanner";
+import { medicalStatusFromLabel } from "/@/types/Medical";
 
 interface NotifiedProfessor {
   name: string;
@@ -31,9 +32,10 @@ const consultationEditFields = [
   { key: "treatment", label: "Treatment", type: "textarea", span: true },
 ];
 
-function toBackendStatus(label: string): string {
-  const trimmed = label.trim();
-  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1).replace(/\s+/g, "");
+interface ConsultationForm {
+  visitDate: string;
+  complaint: string;
+  treatment: string;
 }
 
 interface MedicalNotFoundProps {
@@ -159,9 +161,9 @@ export default function PatientRecordView() {
 
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
-  const [consultationForm, setConsultationForm] = useState<Record<string, any>>(
-    {}
-  );
+  const [consultationForm, setConsultationForm] = useState<
+    Partial<ConsultationForm>
+  >({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const updateVisitMutation = useUpdateMedicalVisit();
 
@@ -198,7 +200,7 @@ export default function PatientRecordView() {
     setIsConsultationModalOpen(true);
   };
 
-  const persistUpdate = (payload: UpdateMedicalVisit, onDone: () => void) => {
+  const persistUpdate = (payload: MedicalVisitUpdateRequest, onDone: () => void) => {
     if (Object.keys(payload).length === 0) {
       onDone();
       return;
@@ -219,8 +221,8 @@ export default function PatientRecordView() {
     );
   };
 
-  const handleSaveStatus = (form: Record<string, any>) => {
-    const status = toBackendStatus(String(form.status ?? ""));
+  const handleSaveStatus = (form: { status?: string }) => {
+    const status = medicalStatusFromLabel(form.status ?? "");
 
     if (!status || status === visit.status) {
       setIsStatusModalOpen(false);
@@ -230,13 +232,13 @@ export default function PatientRecordView() {
     persistUpdate({ status }, () => setIsStatusModalOpen(false));
   };
 
-  const handleSaveConsultation = (form: Record<string, any>) => {
-    const clean = (value: unknown): string | undefined => {
-      const trimmed = String(value ?? "").trim();
+  const handleSaveConsultation = (form: Partial<ConsultationForm>) => {
+    const clean = (value: string | undefined): string | undefined => {
+      const trimmed = (value ?? "").trim();
       return trimmed || undefined;
     };
 
-    const payload: UpdateMedicalVisit = {};
+    const payload: MedicalVisitUpdateRequest = {};
     const visitDate = clean(form.visitDate);
     const complaint = clean(form.complaint);
     const treatment = clean(form.treatment);

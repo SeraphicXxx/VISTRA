@@ -84,12 +84,9 @@ export default function MedicalHistoryForm({ sections, sex }: MedicalHistoryForm
     >("input, select, textarea");
 
     for (const field of Array.from(fields)) {
-      if (
-        typeof (field as any).checkValidity === "function" &&
-        !(field as any).checkValidity()
-      ) {
-        (field as any).reportValidity?.();
-        (field as HTMLElement).focus?.();
+      if (!field.checkValidity()) {
+        field.reportValidity();
+        field.focus();
         setSectionError("Please complete the required fields before continuing.");
         return false;
       }

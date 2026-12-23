@@ -1,44 +1,41 @@
 import {useRef, useState, type FormEvent, type ChangeEvent, type ReactNode} from "react";
 import {Save, ArrowLeft, ArrowRight, Check, ClipboardList, Info, FlaskConical, ImagePlus, X} from "lucide-react";
-import {type as visitTypeOptions} from "./medicalData";
 import {NOTIFY_PROFESSIONALS, type Professional} from "./notifyProfessor";
 import {useForm} from "/@/hooks/Form";
-import {statusEditFields} from "/@/components/editModal.jsx";
 import {ReadOnlyField} from "/@/utils/ReadOnlyField";
 import {StudentCombobox} from "/@/utils/StudentComboBox";
 import {FieldLabel} from "/@/utils/FieldLabel";
 import type {PatientProfile} from "/@/api/schema/PatientSchema";
-import type {CreateMedicalVisit} from "/@/api/schema/MedicalSchema";
+import type {MedicalVisitCreateRequest} from "/@/api/schema/MedicalSchema";
 import {useCreateMedicalVisit} from "/@/hooks/query/MedicalQuery";
 import {sessionManager} from "/@/utils/SessionManager";
 import {getFieldErrors} from "/@/utils/Formatters";
-import {treatmentTypeOptions} from "/@/types/types";
-import {medicalStatuses, medicalTypes} from "/@/types/Medical";
+import {toOption} from "/@/utils/Options";
+import {treatmentTypeOptions, type TreatmentType} from "/@/types/types";
+import {
+    medicalStatuses,
+    medicalTypes,
+    medicalStatusByLabel,
+    medicalTypeByLabel,
+    type MedicalStatusLabel,
+    type MedicalTypeLabel,
+} from "/@/types/Medical";
 import {ConfirmModal} from "/@/components/ConfirmModal";
 import {NotifyProfessionalModal} from "/@/components/NotifyProfessorModal";
 import {useNotify} from "/@/components/notifications/NotificationProvider";
 
-const statusToEnum = Object.fromEntries(
-    Object.entries(medicalStatuses).map(([key, label]) => [label, key])
-);
-const typeToEnum = Object.fromEntries(
-    Object.entries(medicalTypes).map(([key, label]) => [label, key])
-);
-
-const statusField = statusEditFields.find(
-    (field: { key: string }) => field.key === "status"
-);
-const statusOptions: string[] = statusField?.options ?? [];
+const statusOptions = Object.values(medicalStatuses);
+const visitTypeOptions = Object.values(medicalTypes);
 
 interface PatientRecordFormProps {
-    onSave?: (record: CreateMedicalVisit, notify: Professional | null) => void;
+    onSave?: (record: MedicalVisitCreateRequest, notify: Professional | null) => void;
 }
 
 interface MedicalRecFormValues {
     selectedStudent: PatientProfile | null;
-    visitType: string;
-    treatmentType: string;
-    status: string;
+    visitType: MedicalTypeLabel | "";
+    treatmentType: TreatmentType | "";
+    status: MedicalStatusLabel | "";
     visitDate: string;
     complaint: string;
     treatment: string;
@@ -347,7 +344,7 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
         setIsNotifyOpen(true);
     };
 
-    const buildRecord = (): CreateMedicalVisit | null => {
+    const buildRecord = (): MedicalVisitCreateRequest | null => {
         if (!selectedStudent) return null;
         setFieldErrors({});
         if (!selectedStudent) return null;
@@ -361,11 +358,12 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
             return null;
         }
 
+        if (!visitType || !treatmentType || !status) return null;
+
         return {
             patient_id: selectedStudent.patient_id,
-            staff_id: staffId,
-            status: statusToEnum[status] ?? status,
-            type: typeToEnum[visitType] ?? visitType,
+            status: medicalStatusByLabel[status],
+            type: medicalTypeByLabel[visitType],
             treatment_type: treatmentType,
             visit_date: visitDate ? new Date(visitDate).toISOString() : new Date().toISOString(),
             complaint,
@@ -392,19 +390,7 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
                 notify.error("The medical record could not be saved. Please try again.", {
                     title: "Save failed",
                 });
-                const nextErrors: Record<string, string> = {};
-                const detail = (error as any)?.detail;
-                if (Array.isArray(detail)) {
-                    detail.forEach((item: any) => {
-                        const field = item?.loc?.[item.loc.length - 1];
-                        if (field) nextErrors[field] = "Missing field";
-                    });
-                } else if (typeof detail === "string") {
-                    nextErrors.form = "Missing field";
-                } else {
-                    nextErrors.form = "Missing field";
-                }
-                setFieldErrors(nextErrors);
+                setFieldErrors(getFieldErrors(error));
             },
         });
     };
@@ -491,7 +477,10 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
                                 id="type"
                                 name="type"
                                 value={visitType}
-                                onChange={(e) => setField("visitType", e.target.value)}
+                                onChange={(e) => {
+                                    const value = toOption(visitTypeOptions, e.target.value);
+                                    if (value) setField("visitType", value);
+                                }}
                                 className={inputClass}
                             >
                                 <option value="" disabled>Select Type</option>
@@ -507,7 +496,10 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
                                 id="treatmentType"
                                 name="treatmentType"
                                 value={treatmentType}
-                                onChange={(e) => setField("treatmentType", e.target.value)}
+                                onChange={(e) => {
+                                    const value = toOption(treatmentTypeOptions, e.target.value);
+                                    if (value) setField("treatmentType", value);
+                                }}
                                 className={inputClass}
                             >
                                 <option value="" disabled>Select Treatment Type</option>
@@ -523,7 +515,10 @@ export default function PatientRecordForm({onSave}: PatientRecordFormProps) {
                                 id="status"
                                 name="status"
                                 value={status}
-                                onChange={(e) => setField("status", e.target.value)}
+                                onChange={(e) => {
+                                    const value = toOption(statusOptions, e.target.value);
+                                    if (value) setField("status", value);
+                                }}
                                 className={inputClass}
                             >
                                 <option value="" disabled>Select Status</option>

@@ -1,5 +1,7 @@
 import type { PatientRecordTab } from "/@/types/types";
-import type { PatientInfo, UpdatePatientProfile } from "/@/api/schema/PatientSchema";
+import type { PatientInfo, UpdatePatientProfileRequest } from "/@/api/schema/PatientSchema";
+import { CIVIL_STATUS_OPTIONS, SEX_OPTIONS } from "/@/types/Patient";
+import { toOption } from "/@/utils/Options";
 
 export const RECORD_TABS: { key: PatientRecordTab; label: string }[] = [
   { key: "medical", label: "Medical" },
@@ -40,12 +42,25 @@ export function sortRecordsByDate<T extends { date: string }>(
 
 /* ---------- Edit form ---------- */
 
-export function buildEditForm(patient?: PatientInfo): Record<string, any> {
+export interface PatientEditForm {
+  name: string;
+  studentId: string;
+  yearSection: string;
+  age: string;
+  sex: string;
+  civilStatus: string;
+  birthday: string;
+  mobileNumber: string;
+  barangay: string;
+  address: string;
+}
+
+export function buildEditForm(patient?: PatientInfo): PatientEditForm {
   return {
     name: patient?.patient_name ?? "",
     studentId: patient?.patient_id ?? "",
     yearSection: patient?.school_year ?? "",
-    age: patient?.age ?? "",
+    age: String(patient?.age ?? ""),
     sex: patient?.sex ?? "",
     civilStatus: patient?.civil_status ?? "",
     birthday: patient?.birthday ?? "",
@@ -62,18 +77,18 @@ export function buildEditForm(patient?: PatientInfo): Record<string, any> {
  * display-only: the endpoint does not accept them.
  */
 export function buildProfilePayload(
-  form: Record<string, any>,
+  form: Partial<PatientEditForm>,
   patient: PatientInfo | undefined
-): UpdatePatientProfile {
-  const text = (value: unknown): string | undefined => {
-    const trimmed = String(value ?? "").trim();
+): UpdatePatientProfileRequest {
+  const text = (value: string | undefined): string | undefined => {
+    const trimmed = (value ?? "").trim();
     return trimmed || undefined;
   };
 
   const changed = (next: string | undefined, current: unknown): boolean =>
     next !== undefined && next !== String(current ?? "");
 
-  const payload: UpdatePatientProfile = {};
+  const payload: UpdatePatientProfileRequest = {};
   const birthday = text(form.birthday);
   const mobileNumber = text(form.mobileNumber);
   const barangay = text(form.barangay);
@@ -83,22 +98,20 @@ export function buildProfilePayload(
     payload.birthday = birthday;
   }
 
-  const age = Number(form.age);
-  if (
-    form.age !== "" &&
-    form.age !== undefined &&
-    Number.isFinite(age) &&
-    age !== patient?.age
-  ) {
-    payload.age = age;
+  if (form.age) {
+    const age = Number(form.age);
+
+    if (Number.isFinite(age) && age !== patient?.age) {
+      payload.age = age;
+    }
   }
 
-  const sex = text(form.sex);
+  const sex = toOption(SEX_OPTIONS, text(form.sex));
   if (sex && changed(sex, patient?.sex)) {
     payload.sex = sex;
   }
 
-  const civilStatus = text(form.civilStatus);
+  const civilStatus = toOption(CIVIL_STATUS_OPTIONS, text(form.civilStatus));
   if (civilStatus && changed(civilStatus, patient?.civil_status)) {
     payload.civil_status = civilStatus;
   }

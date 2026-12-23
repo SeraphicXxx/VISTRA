@@ -26,7 +26,4 @@ export interface AppointmentSchema {
 }
 export type CreateAppointmentRequest = components["schemas"]["CreateAppointmentRequest"];
 
-export interface UpdateAppointmentRequest {
-    status?: string;
-    decline_reason?: string | null;
-}
+export type UpdateAppointmentRequest = components["schemas"]["UpdateAppointmentRequest"];

@@ -65,15 +65,7 @@ export const YEAR_OPTIONS = [
 
 export const SECTION_OPTIONS = ["A", "B", "C"];
 
-export const SEX_OPTIONS = ["Male", "Female"];
-
-export const CIVIL_STATUS_OPTIONS = [
-  "Single",
-  "Married",
-  "Widowed",
-  "Separated",
-  "Divorced",
-];
+export {SEX_OPTIONS, CIVIL_STATUS_OPTIONS} from "/@/types/Patient";
 
 export const EMERGENCY_RELATIONSHIP_OPTIONS = [
   "Mother",

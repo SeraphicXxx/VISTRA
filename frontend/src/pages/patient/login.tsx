@@ -65,11 +65,7 @@ export default function PatientLoginPage() {
   const handleAgreementAccepted = async () => {
     setIsAgreementOpen(false);
     try {
-      await login({
-        ...toRequest(),
-        accepted_terms: true,
-        accepted_at: new Date().toISOString(),
-      });
+      await login(toRequest());
       navigate(homeHref);
     } catch {}
   };

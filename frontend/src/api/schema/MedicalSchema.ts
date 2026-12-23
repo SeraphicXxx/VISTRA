@@ -30,16 +30,13 @@ export interface MedicalRecordDetailSchema {
     treatment_type: string | null;
 }
 
-export interface CreateMedicalVisit {
-    patient_id: string;
-    staff_id: string;
-    status: string;
-    type: string;
-    treatment_type: string;
-    visit_date: string;
-    complaint: string;
-    treatment: string;
-}
+import type {components} from "/@/api/schema/generated";
+
+export type MedicalVisitStatus = components["schemas"]["MedicalVisitStatus"];
+export type MedicalVisitType = components["schemas"]["MedicalVisitType"];
+export type MedicalTreatmentType = components["schemas"]["MedicalTreatmentType"];
+
+export type MedicalVisitCreateRequest = components["schemas"]["MedicalVisitCreateRequest"];
 
 export interface CreateMedicalVisitResponse {
     success: boolean;
@@ -47,9 +44,4 @@ export interface CreateMedicalVisitResponse {
     error?: string;
 }
 
-export interface UpdateMedicalVisit {
-    visit_date?: string;
-    status?: string;
-    complaint?: string;
-    treatment?: string;
-}
+export type MedicalVisitUpdateRequest = components["schemas"]["MedicalVisitUpdateRequest"];

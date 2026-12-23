@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useInView } from "framer-motion";
 
 
+/** @type {import("framer-motion").Variants} */
 export const fadeUp = {
   hidden: {
     opacity: 0,
@@ -17,6 +18,7 @@ export const fadeUp = {
   },
 };
 
+/** @type {import("framer-motion").Variants} */
 export const fadeLeft = {
   hidden: {
     opacity: 0,
@@ -31,6 +33,7 @@ export const fadeLeft = {
   },
 };
 
+/** @type {import("framer-motion").Variants} */
 export const fadeRight = {
   hidden: {
     opacity: 0,
@@ -45,6 +48,7 @@ export const fadeRight = {
   },
 };
 
+/** @type {import("framer-motion").Variants} */
 export const scaleIn = {
   hidden: {
     opacity: 0,
@@ -59,6 +63,7 @@ export const scaleIn = {
   },
 };
 
+/** @type {import("framer-motion").Variants} */
 export const stagger = {
   hidden: {},
   visible: {
@@ -71,6 +76,7 @@ export const stagger = {
 /* Per-element scroll variants */
 
 // Soft rise for cards and headings.
+/** @type {import("framer-motion").Variants} */
 export const scrollRise = {
   hidden: {
     opacity: 0,
@@ -87,6 +93,7 @@ export const scrollRise = {
 };
 
 // Stair step: slides in from the left. Pass `custom={index}` so each step waits its turn.
+/** @type {import("framer-motion").Variants} */
 export const scrollStair = {
   hidden: {
     opacity: 0,
@@ -104,6 +111,7 @@ export const scrollStair = {
 };
 
 // Gentle pop for small chips, pills and dots.
+/** @type {import("framer-motion").Variants} */
 export const scrollPop = {
   hidden: {
     opacity: 0,
@@ -178,6 +186,20 @@ export function Reveal({
    Use `as="li"` for list items and `custom` for the stagger index.
 --------------------------*/
 
+/**
+ * @typedef {Object} ScrollRevealProps
+ * @property {"div" | "li"} [as]
+ * @property {import("react").ReactNode} [children]
+ * @property {string} [className]
+ * @property {import("react").CSSProperties} [style]
+ * @property {import("framer-motion").Variants} [variants]
+ * @property {number} [custom]
+ * @property {number} [delay]
+ */
+
+/**
+ * @param {ScrollRevealProps} props
+ */
 export function ScrollReveal({
   as = "div",
   children,

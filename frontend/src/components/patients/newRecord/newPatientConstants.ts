@@ -1,7 +1,6 @@
 import {FACULTY_ID_PATTERN, validateFacultyId} from "/@/utils/NewPatientValidation.jsx";
 
 export type Classification = "student" | "faculty" | "university_staff";
-export type PatientRecord = Record<string, FormDataEntryValue>;
 export type FormControl = HTMLInputElement | HTMLSelectElement;
 
 export const BIRTHDAY_ERROR = "Enter a valid birthday that is not in the future.";

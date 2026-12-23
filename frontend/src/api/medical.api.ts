@@ -1,11 +1,11 @@
 import {ApiResponse, PaginatedData} from "/@/api/schema/ApiResponseSchema";
 import {API_ENDPOINTS} from "/@/config/ApiConfig";
 import {MedicalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
-import {CreateMedicalVisit, CreateMedicalVisitResponse, MedicalRecordDetailSchema, MedicalVisitSchema, UpdateMedicalVisit} from "/@/api/schema/MedicalSchema";
+import {MedicalVisitCreateRequest, CreateMedicalVisitResponse, MedicalRecordDetailSchema, MedicalVisitSchema, MedicalVisitUpdateRequest} from "/@/api/schema/MedicalSchema";
 import {getResource, listResource, sendResource} from "/@/api/resource";
 
 export function createMedicalVisit(
-    record: CreateMedicalVisit,
+    record: MedicalVisitCreateRequest,
     signal?: AbortSignal
 ) {
     return sendResource<CreateMedicalVisitResponse>(
@@ -41,7 +41,7 @@ export function getMedicalRecordById(
 export function updateMedicalVisit(
     patientId: string,
     medicalId: string,
-    payload: UpdateMedicalVisit,
+    payload: MedicalVisitUpdateRequest,
     signal?: AbortSignal
 ) {
     return sendResource<ApiResponse<unknown>>(

@@ -1,17 +1,13 @@
 import {Status} from "/@/components/StatusBadge";
 import {PatientInfo} from "/@/api/schema/PatientSchema";
+import type {MedicalTreatmentType} from "/@/api/schema/MedicalSchema";
 
 export type PatientRecordTab = keyof Pick<
     PatientInfo,
     "appointment" | "medical" | "dental"
 >;
 
-export type TreatmentType =
-  | "Medicine"
-  | "Procedure"
-  | "Advice"
-  | "Referral"
-  | "Other";
+export type TreatmentType = MedicalTreatmentType;
 
 export const treatmentTypeOptions: TreatmentType[] = [
   "Medicine",

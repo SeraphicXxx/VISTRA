@@ -119,11 +119,6 @@ export const students = [
   },
 ];
 
-export const type = [
-  "Medical Consultation",
-  "Follow-up",
-];
-
 export const emptyDetails = {
   course: "",
   address: "",

@@ -1,5 +1,6 @@
 import {API_ENDPOINTS, getApiUrl} from "/@/config/ApiConfig";
 import {apiClient} from "/@/api/axios_client";
+import {listResource} from "/@/api/resource";
 
 export type AttachmentCategory = "laboratory_result" | "clinical_photo";
 
@@ -62,9 +63,10 @@ export function getAttachmentsByAppointment(
     appointmentId: number,
     signal?: AbortSignal
 ) {
-    return apiClient<{ success: boolean; data: AttachmentRecord[] }>(
-        `${API_ENDPOINTS.attachment.get_by_patient(patientId)}?appointment_id=${appointmentId}`,
-        { method: "GET", signal }
+    return listResource<{ success: boolean; data: AttachmentRecord[] }>(
+        API_ENDPOINTS.attachment.get_by_patient(patientId),
+        { appointment_id: appointmentId },
+        signal,
     );
 }
 
@@ -72,12 +74,10 @@ export function getMyAttachments(
     appointmentId?: number,
     signal?: AbortSignal
 ) {
-    const url = appointmentId !== undefined
-        ? `${API_ENDPOINTS.attachment.get_my}?appointment_id=${appointmentId}`
-        : API_ENDPOINTS.attachment.get_my;
-    return apiClient<{ success: boolean; data: AttachmentRecord[] }>(
-        url,
-        { method: "GET", signal }
+    return listResource<{ success: boolean; data: AttachmentRecord[] }>(
+        API_ENDPOINTS.attachment.get_my,
+        appointmentId !== undefined ? { appointment_id: appointmentId } : undefined,
+        signal,
     );
 }
 
@@ -87,11 +87,10 @@ export function getAttachmentDownloadUrl(attachmentId: string): string {
 
 export async function downloadAttachment(attachmentId: string): Promise<void> {
     try {
-        const response = await apiClient(
+        const { data: blob } = await apiClient<Blob>(
             `/api/v1/attachments/patient/download/${attachmentId}`,
             { method: "GET", responseType: "blob" }
         );
-        const blob = response.data as Blob;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;

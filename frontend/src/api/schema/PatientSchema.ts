@@ -1,29 +1,8 @@
-export interface CreatePatientSchema {
-    patient_id: string
-    email: string
-    password: string
-    created_by: string
+import type {components} from "/@/api/schema/generated";
 
-    name: string
-    address: string
-    age: number
-    barangay: string
-    birthday: string
-    mobile_number: string
-    sex: string
-    civil_status: string
-    classification: string
-
-    student_id?: string
-    faculty_id?: string
-    admin_id?: string
-
-    course?: string
-    year?: string
-    section?: string
-    department?: string
-    position?: string
-}
+export type Sex = components["schemas"]["Sex"];
+export type CivilStatus = components["schemas"]["CivilStatus"];
+export type CreatePatientRequest = components["schemas"]["CreatePatientRequest"];
 
 export interface PatientProfile {
     id: string
@@ -56,15 +35,8 @@ export interface PatientRecord {
     provider: string;
 }
 
-export interface UpdatePatientProfile {
-    birthday?: string;
-    age?: number;
-    sex?: string;
-    civil_status?: string;
-    mobile_number?: string;
-    barangay?: string;
-    complete_address?: string;
-}
+export type UpdatePatientProfileRequest = components["schemas"]["UpdatePatientProfileRequest"];
+export type RegistrationReviewRequest = components["schemas"]["RegistrationReviewRequest"];
 
 export interface PatientInfo {
     patient_id: string;

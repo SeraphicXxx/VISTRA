@@ -1,8 +1,6 @@
-export interface ScreeningPredictRequest {
-    bmi: number;
-    age: number;
-    sex: "Male" | "Female" | string | number;
-}
+import type {components} from "/@/api/schema/generated";
+
+export type ScreeningPredictRequest = components["schemas"]["ScreeningPredictRequest"];
 
 export interface ConditionResult {
     risk_probability: number;

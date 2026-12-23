@@ -1,6 +1,6 @@
 import {API_ENDPOINTS, getApiUrl} from "/@/config/ApiConfig";
 import {ApiResponse, ApiMessageResponse, PaginatedData} from "/@/api/schema/ApiResponseSchema"
-import {CreatePatientSchema, PatientProfile, PatientInfo, PatientRecord, PatientRegistration, RegistrationStatus, UpdatePatientProfile, MedicalHistory, FamilyHistory} from "/@/api/schema/PatientSchema";
+import {CreatePatientRequest, PatientProfile, PatientInfo, PatientRecord, PatientRegistration, RegistrationStatus, UpdatePatientProfileRequest, RegistrationReviewRequest, MedicalHistory, FamilyHistory} from "/@/api/schema/PatientSchema";
 import {PatientFilters, MedicalVisitFilters, DentalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
 import {PatientMedicalTabVisit} from "/@/api/schema/PatientMedicalTabSchema";
 import {PatientDentalTabVisit} from "/@/api/schema/PatientDentalTabSchema";
@@ -58,11 +58,10 @@ export async function fetchProfilePictureBlob(): Promise<string | null> {
     if (cached) return cached;
 
     try {
-        const response = await apiClient(
+        const { data: blob } = await apiClient<Blob>(
             API_ENDPOINTS.profilePicture.get,
             { method: "GET", responseType: "blob" }
         );
-        const blob = response.data as Blob;
         if (blob && blob.size > 0) {
             const url = URL.createObjectURL(blob);
             profilePictureCache.set(cacheKey, url);
@@ -83,11 +82,10 @@ export async function fetchPatientProfilePictureBlob(patientId: string): Promise
     if (cached) return cached;
 
     try {
-        const response = await apiClient(
+        const { data: blob } = await apiClient<Blob>(
             API_ENDPOINTS.profilePicture.getPatient(patientId),
             { method: "GET", responseType: "blob" }
         );
-        const blob = response.data as Blob;
         if (blob && blob.size > 0) {
             const url = URL.createObjectURL(blob);
             profilePictureCache.set(patientId, url);
@@ -100,7 +98,7 @@ export async function fetchPatientProfilePictureBlob(patientId: string): Promise
 }
 
 export async function createPatientAccount(
-    request: CreatePatientSchema,
+    request: CreatePatientRequest,
     signal?: AbortSignal
 ): Promise<ApiMessageResponse> {
     const {data} = await sendResource<ApiMessageResponse>(
@@ -136,7 +134,7 @@ export function getPatientSummaryRecord(
 
 export function updatePatientProfile(
     patientId: string,
-    payload: UpdatePatientProfile,
+    payload: UpdatePatientProfileRequest,
     signal?: AbortSignal
 ) {
     return sendResource<ApiResponse<PatientProfile>>(
@@ -260,9 +258,11 @@ export async function getRegistrationStatus(): Promise<RegistrationStatus | null
     return data.data ?? null;
 }
 
-export async function reviewPatientRegistration(patientId: string, status: "approved" | "rejected", rejectionReason?: string) {
-    return apiClient(API_ENDPOINTS.patient.review_registration(patientId), {
-        method: "PATCH",
-        data: { status, rejection_reason: rejectionReason },
-    });
+export function reviewPatientRegistration(patientId: string, status: "approved" | "rejected", rejectionReason?: string) {
+    const payload: RegistrationReviewRequest = { status, rejection_reason: rejectionReason };
+    return sendResource(
+        "PATCH",
+        API_ENDPOINTS.patient.review_registration(patientId),
+        payload,
+    );
 }

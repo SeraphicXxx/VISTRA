@@ -29,7 +29,7 @@ interface SelectFieldProps
     extends React.SelectHTMLAttributes<HTMLSelectElement> {
     id: string;
     label: string;
-    options: SelectOptionInput[];
+    options: readonly SelectOptionInput[];
     placeholder?: string;
     error?: string;
     className?: string;

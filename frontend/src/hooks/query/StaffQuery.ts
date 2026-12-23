@@ -1,7 +1,7 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {StaffModel} from "/@/repository/StaffModel";
 import {deleteStaff, getAllStaff, updateStaffAccess, createStaff} from "/@/api/staff.api";
-import type {UpdateStaffAccess, CreateStaffRequest} from "/@/api/schema/StaffSchema";
+import type {UpdateStaffAccessRequest, CreateStaffRequest} from "/@/api/schema/StaffSchema";
 
 export function useStaffList() {
     return useQuery({
@@ -51,7 +51,7 @@ export function useUpdateStaffAccess() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({staffId, payload}: {staffId: string; payload: UpdateStaffAccess}) => {
+        mutationFn: async ({staffId, payload}: {staffId: string; payload: UpdateStaffAccessRequest}) => {
             const {data} = await updateStaffAccess(staffId, payload);
             return data;
         },

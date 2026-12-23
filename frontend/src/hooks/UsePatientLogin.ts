@@ -31,6 +31,7 @@ export function usePatientLoginForm() {
     const toRequest = (): LoginRequest => ({
         identifier: credentials.idNumber.trim(),
         password: credentials.password,
+        on_duty: false,
     });
 
     return { credentials, handleChange, toRequest };

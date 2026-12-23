@@ -117,10 +117,20 @@ export function mapBackendAppointmentToAppointment(
   };
 }
 
-export function resolveStudentId(user: any): string {
-  return (
-    user?.user_id ?? user?.patient_id ?? user?.student_id ?? DEFAULT_STUDENT_ID
-  );
+export function resolveStudentId(user: unknown): string {
+  if (user && typeof user === "object") {
+    const data = user as Record<string, unknown>;
+
+    for (const key of ["user_id", "patient_id", "student_id"]) {
+      const value = data[key];
+
+      if (typeof value === "string" && value) {
+        return value;
+      }
+    }
+  }
+
+  return DEFAULT_STUDENT_ID;
 }
 
 export function getViewPath(id: string): string {

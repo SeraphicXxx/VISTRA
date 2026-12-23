@@ -1,11 +1,11 @@
 import {createMedicalVisit, getMedicalRecordById, getMedicalVisit, updateMedicalVisit} from "/@/api/medical.api";
 import {MedicalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
-import {CreateMedicalVisit, MedicalRecordDetailSchema, MedicalVisitSchema, UpdateMedicalVisit} from "/@/api/schema/MedicalSchema";
+import {MedicalVisitCreateRequest, MedicalRecordDetailSchema, MedicalVisitSchema, MedicalVisitUpdateRequest} from "/@/api/schema/MedicalSchema";
 import {PaginatedData} from "/@/api/schema/ApiResponseSchema";
 import {createDetailQueryHook, createListQueryHook, createMutationHook, createUpdateMutationHook} from "/@/hooks/query/visitQuery";
 import {CreateMedicalVisitResponse} from "/@/api/schema/MedicalSchema";
 
-export const useCreateMedicalVisit = createMutationHook<CreateMedicalVisit, CreateMedicalVisitResponse>(createMedicalVisit);
+export const useCreateMedicalVisit = createMutationHook<MedicalVisitCreateRequest, CreateMedicalVisitResponse>(createMedicalVisit);
 
 export const useMedicalQuery = createListQueryHook<MedicalVisitFilters, PaginatedData<MedicalVisitSchema>>(
     "medical",
@@ -22,7 +22,7 @@ export const useMedicalVisitDetail = createDetailQueryHook<MedicalRecordDetailSc
 interface UpdateMedicalVisitArgs {
     patientId: string;
     medicalId: string;
-    payload: UpdateMedicalVisit;
+    payload: MedicalVisitUpdateRequest;
 }
 
 export const useUpdateMedicalVisit = createUpdateMutationHook<UpdateMedicalVisitArgs, unknown>(

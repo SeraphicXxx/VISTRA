@@ -2,7 +2,7 @@ import {PatientFilters, MedicalVisitFilters, DentalVisitFilters} from "/@/api/sc
 import {useQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import {getAllPatientProfiles, getPatientSummaryRecord, updatePatientProfile, getPatientMedicalTab, getPatientDentalTab, getPatientMedicalDentalSummary, getPatientMedicalRecord, getPatientDentalRecord, getPatientMedicalHistory, getPatientFamilyHistory, getMyProfile, getLatestVitalSigns, getPatientRegistrations, reviewPatientRegistration} from "/@/api/patient.api";
 import {PaginatedData} from "/@/api/schema/ApiResponseSchema";
-import {PatientProfile, UpdatePatientProfile} from "/@/api/schema/PatientSchema";
+import {PatientProfile, UpdatePatientProfileRequest} from "/@/api/schema/PatientSchema";
 import {PatientMedicalTabVisit} from "/@/api/schema/PatientMedicalTabSchema";
 import {PatientDentalTabVisit} from "/@/api/schema/PatientDentalTabSchema";
 import {useDebounce} from "/@/hooks/Debouncer";
@@ -52,7 +52,7 @@ export function usePatientRecordSummaryQuery(patientId: string) {
 
 interface UpdatePatientProfileArgs {
     patientId: string;
-    payload: UpdatePatientProfile;
+    payload: UpdatePatientProfileRequest;
 }
 
 export const useUpdatePatientProfile = createUpdateMutationHook<UpdatePatientProfileArgs, unknown>(

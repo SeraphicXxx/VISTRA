@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "/@/config/ApiConfig";
 import { ApiResponse } from "/@/api/schema/ApiResponseSchema";
-import { StaffData, StaffPermissions, UpdateStaffAccess, CreateStaffRequest } from "/@/api/schema/StaffSchema";
+import { StaffData, StaffPermissions, UpdateStaffAccessRequest, CreateStaffRequest } from "/@/api/schema/StaffSchema";
 import {getResource, sendResource} from "/@/api/resource";
 
 export const createStaff = (
@@ -48,7 +48,7 @@ export const deleteStaff = (
 
 export const updateStaffAccess = (
     staffId: string,
-    payload: UpdateStaffAccess,
+    payload: UpdateStaffAccessRequest,
     signal?: AbortSignal
 ) => {
     return sendResource<ApiResponse<{role?: string | null; permissions?: StaffPermissions | null}>>(

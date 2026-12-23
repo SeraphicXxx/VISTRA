@@ -1,6 +1,12 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 
+export interface ToothRecord {
+  dentition?: string | null;
+  condition?: string | null;
+  notes?: string | null;
+}
+
 export const upperTeeth = [
   18, 17, 16, 15, 14, 13, 12, 11,
   21, 22, 23, 24, 25, 26, 27, 28,
@@ -21,7 +27,13 @@ const conditionOptions = [
   { value: "supernumerary", label: "Supernumerary (Sn)" },
 ];
 
-export const conditionDesign = {
+interface ToothConditionStyle {
+  fill: string;
+  stroke: string;
+  dashed?: boolean;
+}
+
+export const conditionDesign: Record<string, ToothConditionStyle> = {
   sound: {
     fill: "fill-background",
     stroke: "stroke-textSecondary",
@@ -148,12 +160,12 @@ export function ToothBox({
   number: number;
   type: string;
   flip?: boolean;
-  record?: any;
+  record?: ToothRecord;
   onClick?: (n: number) => void;
   verticalOffset?: number;
 }) {
   const condition = record?.condition || "sound";
-  const style = conditionDesign[condition as keyof typeof conditionDesign] || conditionDesign.sound;
+  const style = conditionDesign[condition] ?? conditionDesign.sound;
   const hasNote = Boolean(record);
 
   return (
@@ -179,7 +191,7 @@ export function ToothBox({
       <ToothShape
         type={type}
         flip={flip}
-        dashed={(style as { dashed?: boolean }).dashed}
+        dashed={style.dashed}
         className={`h-12 w-8 shrink-0 ${style.fill} ${style.stroke} transition-transform duration-150 group-hover:scale-110 ${
           hasNote ? "drop-shadow-sm" : ""
         }`}
@@ -197,7 +209,7 @@ export function ToothBox({
 
       {hasNote && (
         <span className="mt-0.5 rounded-full bg-primary/10 px-1.5 py-[1px] text-[8px] font-semibold uppercase tracking-wide text-primary">
-          {record.dentition === "temporary" ? "Temp" : "Perm"}
+          {record?.dentition === "temporary" ? "Temp" : "Perm"}
         </span>
       )}
     </button>
@@ -219,7 +231,7 @@ export function ToothArch({
 }: {
   teeth: number[];
   flip?: boolean;
-  records?: Record<number, any>;
+  records?: Record<number, ToothRecord>;
   onToothClick?: (n: number) => void;
 }) {
   return (
@@ -281,8 +293,8 @@ export function ToothNoteModal({
   onClose,
 }: {
   toothNumber: number;
-  initialRecord?: any;
-  onSave: (r: any) => void;
+  initialRecord?: ToothRecord;
+  onSave: (r: ToothRecord) => void;
   onClear: () => void;
   onClose: () => void;
 }) {

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { ReadOnlyField } from "/@/utils/ReadOnlyField";
+import { CIVIL_STATUS_OPTIONS, SEX_OPTIONS } from "/@/types/Patient";
 
 export const patientEditFields = [
   { key: "name", label: "Full name", required: true, readOnly: true },
   { key: "studentId", label: "Student ID", readOnly: true },
   { key: "yearSection", label: "Year & section" },
   { key: "age", label: "Age" },
-  { key: "sex", label: "Sex", type: "select", options: ["Male", "Female", "Other"] },
-  { key: "civilStatus", label: "Civil status" },
+  { key: "sex", label: "Sex", type: "select", options: SEX_OPTIONS },
+  { key: "civilStatus", label: "Civil status", type: "select", options: CIVIL_STATUS_OPTIONS },
   { key: "birthday", label: "Birthday", type: "date" },
   { key: "mobileNumber", label: "Mobile number" },
   { key: "barangay", label: "Barangay" },

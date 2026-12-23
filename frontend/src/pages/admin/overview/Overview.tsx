@@ -1,10 +1,10 @@
-import React, {useMemo, type ComponentType, type ReactNode} from "react";
-import {FileText, Stethoscope, Calendar} from "lucide-react";
+import {useMemo, type ReactNode} from "react";
+import {FileText, Stethoscope, Calendar, type LucideIcon} from "lucide-react";
 import StatsGrid, {StatsGridSkeleton} from "./Stats";
 import {AppointmentTableFormat} from "/@/pages/admin/appointments/appointmentsData";
 import PanelHeader from "/@/components/OverviewHeader.jsx";
 import { DepartmentBadge } from "/@/components/overviewcmp.jsx";
-import { Status, statusLabels } from "/@/components/StatusBadge";
+import { resolveStatus, statusLabels } from "/@/components/StatusBadge";
 import { CardList } from "/@/components/CardList";
 import {
     AnimatedBar,
@@ -18,19 +18,15 @@ import {
   mapAppointmentToTable,
   mapDentalToOverview,
   mapMedicalToOverview,
+  type OverviewConsultationEntry,
 } from "/@/repository/OverviewModel";
 
 const CONSULTATION_LIMIT = 8;
 const APPOINTMENT_LIMIT = 6;
 
-interface ConsultationEntry {
-  id: string;
-  student: string;
-  course: string;
-  time: string;
-  type: string;
-  status: Status;
-  department: string;
+function statusText(status: string): string {
+  const resolved = resolveStatus(status);
+  return resolved ? statusLabels[resolved] : status;
 }
 
 function RecentBadge({ count }: { count: number }) {
@@ -51,14 +47,14 @@ function AnalyticsPanel({
   state,
   children,
 }: {
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   title: string;
   subtitle: string;
   count: number;
   max: number;
   live?: boolean;
   state: "loading" | "error" | "ready";
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section className="hover-lift group relative flex h-[520px] flex-col overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-card">
@@ -98,7 +94,7 @@ function AnalyticsPanel({
   );
 }
 
-function ConsultationCard({ entry }: { entry: ConsultationEntry }) {
+function ConsultationCard({ entry }: { entry: OverviewConsultationEntry }) {
   return (
     <>
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
@@ -121,13 +117,13 @@ function ConsultationCard({ entry }: { entry: ConsultationEntry }) {
 
       <div className="mt-2 flex items-center gap-1.5 text-xs text-primary">
         <FileText className="h-3.5 w-3.5" strokeWidth={2} />
-        {statusLabels[entry.status] ?? entry.status}
+        {statusText(entry.status)}
       </div>
     </>
   );
 }
 
-function ConsultationsList({ entries }: { entries: ConsultationEntry[] }) {
+function ConsultationsList({ entries }: { entries: OverviewConsultationEntry[] }) {
   return (
     <CardList
       items={entries}
@@ -177,7 +173,7 @@ function AppointmentCard({ entry }: { entry: AppointmentTableFormat }) {
 
       <div className="mt-2 flex items-center gap-1.5 text-xs text-primary">
         <Calendar className="h-3.5 w-3.5" strokeWidth={2} />
-        {statusLabels[entry.status] ?? entry.status}
+        {statusText(entry.status)}
       </div>
     </>
   );
@@ -264,11 +260,11 @@ function ConsultationPanel({
   const {data: medical, isError: medicalError} = medicalQuery;
   const {data: dental, isError: dentalError} = dentalQuery;
 
-  const records = useMemo<ConsultationEntry[]>(() => {
+  const records = useMemo<OverviewConsultationEntry[]>(() => {
     const merged = [
       ...(medical?.items ?? []).map(mapMedicalToOverview),
       ...(dental?.items ?? []).map(mapDentalToOverview),
-    ] as unknown as (ConsultationEntry & { visitDate: string })[];
+    ];
     return merged
       .sort((a, b) => +new Date(b.visitDate) - +new Date(a.visitDate))
       .slice(0, CONSULTATION_LIMIT);

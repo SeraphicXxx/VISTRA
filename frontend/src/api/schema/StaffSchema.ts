@@ -1,3 +1,5 @@
+import type {components} from "/@/api/schema/generated";
+
 export interface StaffPermissions {
     dental_module: boolean;
     medical_module: boolean;
@@ -6,25 +8,9 @@ export interface StaffPermissions {
     staff_module: boolean;
 }
 
-export type UpdateStaffPermissions = Partial<StaffPermissions>;
+export type CreateStaffRequest = components["schemas"]["CreateStaffRequest"];
 
-export interface UpdateStaffAccess extends UpdateStaffPermissions {
-    role?: string;
-}
-
-export interface CreateStaffRequest {
-    staff_id: string;
-    first_name: string;
-    middle_name?: string | null;
-    last_name: string;
-    password: string;
-    position: string;
-    specialty?: string | null;
-    phone?: string | null;
-    email?: string | null;
-    role?: string | null;
-    permissions?: StaffPermissions;
-}
+export type UpdateStaffAccessRequest = components["schemas"]["UpdateStaffAccessRequest"];
 
 export interface StaffData {
     id: string;

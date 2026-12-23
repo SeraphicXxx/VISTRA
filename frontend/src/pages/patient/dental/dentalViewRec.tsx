@@ -139,7 +139,7 @@ export default function PatientDentalRecordView() {
                                 <span className="rounded-full border border-border bg-surfaceMuted px-2.5 py-1 text-[10px] font-semibold text-textSecondary">
                                     {record.dental_visit_id}
                                 </span>
-                                <StatusBadge status={record.status as any} />
+                                <StatusBadge status={record.status} />
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-textMuted">
                                 <span>{record.patient_id}</span>

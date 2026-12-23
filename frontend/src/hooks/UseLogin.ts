@@ -19,7 +19,7 @@ export function useLogin() {
     return useAuthLogin((credentials) => ({
         identifier: credentials.identifier ?? credentials.email,
         password: credentials.password,
-        on_duty: credentials.on_duty ?? false,
+        on_duty: credentials.on_duty,
     }));
 }
 
@@ -32,6 +32,7 @@ export function useLoginForm() {
         useState<LoginRequest>({
             email: "",
             password: "",
+            on_duty: false,
         });
 
     const [validationErrors, setValidationErrors] =

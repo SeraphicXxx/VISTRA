@@ -1,11 +1,11 @@
-import {CreateDentalVisit, DentalRecordDetailSchema, DentalVisitSchema, UpdateDentalVisit} from "/@/api/schema/DentalSchema";
+import {DentalVisitCreateRequest, DentalRecordDetailSchema, DentalVisitSchema, DentalVisitUpdateRequest} from "/@/api/schema/DentalSchema";
 import {ApiMessageResponse, ApiResponse, PaginatedData} from "/@/api/schema/ApiResponseSchema";
 import {API_ENDPOINTS} from "/@/config/ApiConfig";
 import {DentalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
 import {getResource, listResource, sendResource} from "/@/api/resource";
 
 export function createDentalVisit(
-    record: CreateDentalVisit,
+    record: DentalVisitCreateRequest,
     signal?: AbortSignal
 ) {
     return sendResource<ApiMessageResponse>(
@@ -41,7 +41,7 @@ export function getDentalRecordById(
 export function updateDentalVisit(
     patientId: string,
     dentalId: string,
-    payload: UpdateDentalVisit,
+    payload: DentalVisitUpdateRequest,
     signal?: AbortSignal
 ) {
     return sendResource<ApiResponse<unknown>>(

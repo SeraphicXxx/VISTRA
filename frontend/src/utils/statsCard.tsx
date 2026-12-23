@@ -80,7 +80,7 @@ export function StatCard({
   value: number;
   delta?: string;
 }) {
-  const reveal = useReveal();
+  const reveal = useReveal<HTMLDivElement>();
   const { ref, visible, reduced, t } = reveal;
 
   const deltaText = delta || "No change";
@@ -91,7 +91,7 @@ export function StatCard({
 
   return (
     <div
-      ref={ref as any}
+      ref={ref}
       className="hover-lift group relative overflow-hidden rounded-2xl border border-border bg-white p-5 shadow-sm"
     >
       <div style={revealStyle(visible, reduced, { distance: 16 })}>

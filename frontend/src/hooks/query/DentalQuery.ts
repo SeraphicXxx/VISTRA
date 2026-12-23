@@ -1,4 +1,4 @@
-import {CreateDentalVisit, DentalRecordDetailSchema, DentalVisitSchema, UpdateDentalVisit} from "/@/api/schema/DentalSchema";
+import {DentalVisitCreateRequest, DentalRecordDetailSchema, DentalVisitSchema, DentalVisitUpdateRequest} from "/@/api/schema/DentalSchema";
 import {createDentalVisit, getDentalRecordById, getDentalVisit, updateDentalVisit} from "/@/api/dental.api";
 
 import {DentalVisitFilters} from "/@/api/schema/FilterSchemaCollection";
@@ -6,7 +6,7 @@ import {PaginatedData} from "/@/api/schema/ApiResponseSchema";
 import {ApiMessageResponse} from "/@/api/schema/ApiResponseSchema";
 import {createDetailQueryHook, createListQueryHook, createMutationHook, createUpdateMutationHook} from "/@/hooks/query/visitQuery";
 
-export const useCreateDentalVisit = createMutationHook<CreateDentalVisit, ApiMessageResponse>(createDentalVisit);
+export const useCreateDentalVisit = createMutationHook<DentalVisitCreateRequest, ApiMessageResponse>(createDentalVisit);
 
 export const useDentalQuery = createListQueryHook<DentalVisitFilters, PaginatedData<DentalVisitSchema>>(
     "dental",
@@ -23,7 +23,7 @@ export const useDentalVisitDetail = createDetailQueryHook<DentalRecordDetailSche
 interface UpdateDentalVisitArgs {
     patientId: string;
     dentalId: string;
-    payload: UpdateDentalVisit;
+    payload: DentalVisitUpdateRequest;
 }
 
 export const useUpdateDentalVisit = createUpdateMutationHook<UpdateDentalVisitArgs, unknown>(

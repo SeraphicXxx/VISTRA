@@ -1,18 +1,15 @@
 import {API_ENDPOINTS} from "/@/config/ApiConfig";
-import {ApiMessageResponse, ApiResponse} from "/@/api/schema/ApiResponseSchema";
+import type {components} from "/@/api/schema/generated";
 import {sendResource} from "/@/api/resource";
 
-export interface SendEmailRequest {
-    to: string;
-    subject: string;
-    body: string;
-}
+export type SendEmailRequest = components["schemas"]["SendEmailRequest"];
+export type EmailSendResponse = components["schemas"]["EmailSendResponse"];
 
 export function sendEmail(
     request: SendEmailRequest,
     signal?: AbortSignal
 ) {
-    return sendResource<ApiResponse<SendEmailRequest>>(
+    return sendResource<EmailSendResponse>(
         "POST",
         API_ENDPOINTS.email.send,
         request,

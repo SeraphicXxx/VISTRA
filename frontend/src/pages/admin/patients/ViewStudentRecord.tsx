@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Inbox, Pencil } from "lucide-react";
 import { usePatientRecordSummaryQuery, useUpdatePatientProfile } from "/@/hooks/query/PatientQuery";
 import { PatientRecordTab } from "/@/types/types";
+import type { PatientRecord } from "/@/api/schema/PatientSchema";
 import { formatDate } from "/@/utils/FormatDate";
 import { EditRecordModal, Modal, patientEditFields } from "/@/components/editModal";
 import { getFieldErrorString } from "/@/utils/Formatters";
@@ -16,9 +17,10 @@ import {
   getAffiliation,
   isStudentPatient,
   sortRecordsByDate,
+  type PatientEditForm,
 } from "/@/utils/PatientRecordUtils";
 
-type RecordItem = ReturnType<typeof sortRecordsByDate>[number];
+type RecordItem = PatientRecord;
 
 function InfoGroupLabel({ children }: { children: ReactNode }) {
   return (
@@ -184,7 +186,7 @@ export default function ViewStudentRecord() {
 
   const [activeTab, setActiveTab] = useState<PatientRecordTab>("medical");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editForm, setEditForm] = useState<Record<string, any>>({});
+  const [editForm, setEditForm] = useState<Partial<PatientEditForm>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<RecordItem | null>(null);
   const updateProfileMutation = useUpdatePatientProfile();
@@ -208,7 +210,7 @@ export default function ViewStudentRecord() {
     setIsEditModalOpen(true);
   };
 
-  const handleSavePersonalInfo = (form: Record<string, any>) => {
+  const handleSavePersonalInfo = (form: Partial<PatientEditForm>) => {
     if (!id) return;
 
     const payload = buildProfilePayload(form, patient);

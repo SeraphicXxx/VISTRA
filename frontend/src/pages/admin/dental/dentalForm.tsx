@@ -2,6 +2,7 @@ import {useState, type FormEvent} from "react";
 import {ArrowLeft, ArrowRight, Check, Plus, Save, Stethoscope, Info, X} from "lucide-react";
 import {FieldLabel} from "/@/utils/FieldLabel.jsx";
 import {ToothArch, upperTeeth, lowerTeeth} from "/@/components/teethDesign";
+import type {ToothRecord} from "/@/components/teethDesign";
 import {FormInput} from "/@/components/InputCollection.jsx";
 import {CheckboxRow} from "/@/utils/CheckboxRow.jsx";
 import {StudentInfoSection} from "/@/components/StudentInfoSection.jsx";
@@ -11,7 +12,7 @@ import {getFieldErrors} from "/@/utils/Formatters";
 import {useNavigate} from "react-router-dom";
 import {ROUTES} from "/@/config/RoutePaths";
 import {useCreateDentalVisit} from "/@/hooks/query/DentalQuery";
-import {CreateDentalVisit} from "/@/api/schema/DentalSchema";
+import {DentalVisitCreateRequest} from "/@/api/schema/DentalSchema";
 import {statusEditFields} from "/@/components/editModal.jsx";
 import {useNotify} from "/@/components/notifications/NotificationProvider";
 import {NotifyProfessionalModal} from "/@/components/NotifyProfessorModal";
@@ -58,7 +59,7 @@ const STEPS = [
 const LAST_STEP = STEPS.length - 1;
 
 interface DentalRecordFormProps {
-    onSave?: (record: CreateDentalVisit, notification: MedicalNotification | null) => void;
+    onSave?: (record: DentalVisitCreateRequest, notification: MedicalNotification | null) => void;
 }
 
 const inputClass =
@@ -276,7 +277,7 @@ function OdontogramLegend() {
 }
 
 interface OdontogramSectionProps {
-    records: Record<string, unknown>;
+    records: Record<number, ToothRecord>;
     onToothClick: (toothNumber: number) => void;
 }
 
@@ -558,7 +559,7 @@ export default function DentalRecordForm({onSave}: DentalRecordFormProps) {
         clearTooth,
     } = useDentalRecordForm();
 
-    const [pendingRecord, setPendingRecord] = useState<CreateDentalVisit | null>(null);
+    const [pendingRecord, setPendingRecord] = useState<DentalVisitCreateRequest | null>(null);
     const [notifyMessage, setNotifyMessage] = useState("");
     const [stepIndex, setStepIndex] = useState<number>(0);
     const [stepError, setStepError] = useState<string | null>(null);
@@ -592,7 +593,7 @@ export default function DentalRecordForm({onSave}: DentalRecordFormProps) {
     };
 
     const persistRecord = (
-        record: CreateDentalVisit,
+        record: DentalVisitCreateRequest,
         notification: MedicalNotification | null
     ) => {
         onSave?.(record, notification);
@@ -633,7 +634,7 @@ export default function DentalRecordForm({onSave}: DentalRecordFormProps) {
             new FormData(e.currentTarget).entries()
         );
 
-        const record: CreateDentalVisit = {
+        const record: DentalVisitCreateRequest = {
             last_dental_visit: String(formData.last_dental_visit ?? ""),
             brushing_frequency: String(formData.brushing_frequency ?? ""),
             floss: formData.floss === "true",

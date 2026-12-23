@@ -1,5 +1,8 @@
-export function getHonorific(position: any) {
-    return position?.toLowerCase().includes("doctor") ? "Dr." : "";
+export function getHonorific(position: unknown) {
+    return typeof position === "string" &&
+        position.toLowerCase().includes("doctor")
+        ? "Dr."
+        : "";
 }
 
 export function getGreeting(date = new Date()) {
@@ -18,7 +21,7 @@ export function formatDisplayDate(date = new Date()) {
     }).format(date);
 }
 
-export function extractStaffCode(email: any) {
+export function extractStaffCode(email: unknown) {
     if (!email || typeof email !== "string") {
         return "";
     }
@@ -54,22 +57,33 @@ export function getFieldErrors(error: unknown): FieldErrors {
         return errors;
     }
 
-    if (Array.isArray((error as any).detail)) {
-        (error as any).detail.forEach((item: any) => {
-            const field = item.loc?.[item.loc.length - 1];
+    const data =
+        typeof error === "object" ? (error as Record<string, unknown>) : null;
 
-            if (field) {
-                errors[field] = item.msg;
-            } else {
-                errors.general = item.msg;
+    if (data && Array.isArray(data.detail)) {
+        for (const item of data.detail) {
+            if (typeof item !== "object" || item === null) {
+                continue;
             }
-        });
+
+            const entry = item as {loc?: unknown; msg?: unknown};
+            const loc = Array.isArray(entry.loc) ? entry.loc : [];
+            const field = loc[loc.length - 1];
+            const message =
+                typeof entry.msg === "string" ? entry.msg : "Validation error";
+
+            if (typeof field === "string" || typeof field === "number") {
+                errors[String(field)] = message;
+            } else {
+                errors.general = message;
+            }
+        }
 
         return errors;
     }
 
-    if (typeof (error as any).detail === "string") {
-        errors.general = (error as any).detail;
+    if (data && typeof data.detail === "string") {
+        errors.general = data.detail;
         return errors;
     }
 

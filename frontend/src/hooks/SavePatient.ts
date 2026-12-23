@@ -1,15 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPatientAccount } from "/@/api/patient.api";
-import { CreatePatientSchema } from "/@/api/schema/PatientSchema";
+import { CreatePatientRequest } from "/@/api/schema/PatientSchema";
 import { sessionManager } from "/@/utils/SessionManager";
-
-type SavePatientInput = Omit<CreatePatientSchema, "created_by">;
 
 export function useSavePatient() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (record: SavePatientInput) => {
+        mutationFn: async (record: CreatePatientRequest) => {
             const user = sessionManager.getUser();
 
             if (!user) {
