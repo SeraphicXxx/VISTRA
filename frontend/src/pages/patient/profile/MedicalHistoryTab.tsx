@@ -1,5 +1,8 @@
 import type { MedicalHistory } from "./patient.sample";
-import { FieldGrid, InfoCard, InfoField } from "/@/components/ProfileShared";
+import { Field, Section, formatDateValue } from "./ProfileSection";
+
+const yesNo = (value: boolean | null | undefined) =>
+  value === true ? "Yes" : value === false ? "No" : null;
 
 export default function MedicalHistoryTab({
   hospitalization_operation,
@@ -15,19 +18,33 @@ export default function MedicalHistoryTab({
   onEdit,
 }: MedicalHistory & { onEdit?: () => void }) {
   return (
-    <InfoCard title="Medical History" onEdit={onEdit}>
-      <FieldGrid>
-        <InfoField label="Hospitalization / Operation" value={hospitalization_operation} />
-        <InfoField label="Hospitalization Year" value={hospitalization_year} />
-        <InfoField label="Diagnosis" value={diagnosis} />
-        <InfoField label="Medication Allergies" value={allergy_medicine} />
-        <InfoField label="Food Allergies" value={allergy_food} />
-        <InfoField label="Smoking" value={smoking === true ? "Yes" : smoking === false ? "No" : null} />
-        <InfoField label="Vaping" value={vaping === true ? "Yes" : vaping === false ? "No" : null} />
-        <InfoField label="Alcohol Intake" value={alcohol_intake === true ? "Yes" : alcohol_intake === false ? "No" : null} />
-        <InfoField label="Last Menstrual Period" value={last_menstrual_period} />
-        <InfoField label="Family Planning Method" value={family_planning_method} />
-      </FieldGrid>
-    </InfoCard>
+    <div className="space-y-5">
+      <Section
+        title="Hospitalization"
+        description="Past admissions and procedures"
+        onEdit={onEdit}
+        columns={3}
+      >
+        <Field label="Hospitalization or operation" value={hospitalization_operation} />
+        <Field label="Year" value={hospitalization_year} />
+        <Field label="Diagnosis" value={diagnosis} />
+      </Section>
+
+      <Section title="Allergies" description="Known reactions to medication or food" onEdit={onEdit} columns={2}>
+        <Field label="Medication" value={allergy_medicine} />
+        <Field label="Food" value={allergy_food} />
+      </Section>
+
+      <Section title="Lifestyle" description="Habits reported at registration" onEdit={onEdit} columns={3}>
+        <Field label="Smoking" value={yesNo(smoking)} />
+        <Field label="Vaping" value={yesNo(vaping)} />
+        <Field label="Alcohol intake" value={yesNo(alcohol_intake)} />
+      </Section>
+
+      <Section title="Reproductive health" onEdit={onEdit} columns={2}>
+        <Field label="Last menstrual period" value={formatDateValue(last_menstrual_period)} />
+        <Field label="Family planning method" value={family_planning_method} />
+      </Section>
+    </div>
   );
 }

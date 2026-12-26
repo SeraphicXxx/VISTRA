@@ -1,5 +1,5 @@
 import type { ExaminationResults } from "./patient.sample";
-import { FieldGrid, InfoCard, InfoField, formatDate } from "/@/components/ProfileShared";
+import { Field, Section, formatDateValue } from "./ProfileSection";
 
 export default function ExaminationResultsTab({
   chest_xray,
@@ -11,15 +11,28 @@ export default function ExaminationResultsTab({
   onEdit,
 }: ExaminationResults & { onEdit?: () => void }) {
   return (
-    <InfoCard title="Examination Results" onEdit={onEdit}>
-      <FieldGrid>
-        <InfoField label="Chest X-Ray" value={chest_xray} />
-        <InfoField label="CBC" value={cbc} />
-        <InfoField label="Urinalysis" value={urinalysis} />
-        <InfoField label="Recommendations" value={recommendation} />
-        <InfoField label="Created At" value={formatDate(created_at)} />
-        <InfoField label="Updated At" value={formatDate(updated_at)} />
-      </FieldGrid>
-    </InfoCard>
+    <div className="space-y-5">
+      <Section
+        title="Examination results"
+        description="Laboratory and imaging findings"
+        onEdit={onEdit}
+        columns={3}
+      >
+        <Field label="Chest X-ray" value={chest_xray} />
+        <Field label="CBC" value={cbc} />
+        <Field label="Urinalysis" value={urinalysis} />
+      </Section>
+
+      <section className="rounded-2xl border border-border bg-white p-6 sm:p-7">
+        <h2 className="text-base font-bold text-textPrimary">Recommendation</h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-textSecondary">
+          {recommendation?.trim() || "No recommendation has been added yet."}
+        </p>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1 border-t border-border pt-4 text-xs text-textMuted">
+          <span>Created {formatDateValue(created_at, { time: true }) ?? "—"}</span>
+          <span>Updated {formatDateValue(updated_at, { time: true }) ?? "—"}</span>
+        </div>
+      </section>
+    </div>
   );
 }
